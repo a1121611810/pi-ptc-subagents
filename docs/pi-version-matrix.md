@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 跟踪最新（当前 1.5.2，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.6.0，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -382,6 +382,32 @@ pi 1.5.1 于 2026-11-09 发布，1.5.2 于 2026-11-10 发布。本轮仍按
   `pnpm test` = pi 200 + output 6 + kimi 35 + standalone 13，产物 import 门禁通过。
 - 版本钉子：根 devDependency 跟到 `@earendil-works/pi-coding-agent@^1.5.2`，entry/tui 的
   `@earendil-works/pi-tui` 钉 1.5.2；默认版本冒烟加 1.5.1 与 1.5.2（18 个固定版本 + PATH = 19 腿）。
+
+## pi 1.6.0 适配（2026-12-16 实测）
+
+pi 1.6.0 于本机检查时已在 npm 发布；按逐版跟版规程只追 ceiling 1.5.2 的下一个版本 **1.6.0**（1.6.1–1.10.0 留待后续轮次）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.5.2 vs 1.6.0 的 npm pack 解包 diff）
+
+- **声明路径（首轮确认）**：`@earendil-works/pi-coding-agent` 类型入口 = `dist/index.d.ts`（`exports["."].types`；`./rpc-entry` 只有 `import`→`dist/bundle/rpc-entry.js`）；`@earendil-works/pi-tui` 类型入口 = `dist/index.d.ts`（无 `exports` map，`main: dist/index.js`）。两包 CLI 帮助用 `node <包>/dist/bundle/cli.js --help` 比。解包到 `/tmp/pi-inspect-<ver>/<包名>/`（`npm pack` + `tar -xzf … --strip-components=1`）。
+- **上游 1.6.0 Breaking**：扩展组件 `render()` 返回类型改为 `readonly string[]`，`Container` 在子组件未变时返回缓存数组（#9549）；扩展若原地修改 render 输出（含 `Container` 子类里的 `super.render()` 或内嵌组件输出）必须先复制。**本仓零影响**：只用 `Box` / `Text` / `Component` 与 `render(w).join(...)`，不继承 `Container`、不对 render 输出做原地修改（grep 核验）。
+- **类型面**：pi-coding-agent 变更 19 个 `.d.ts`（263 vs 262：新增 `dist/modes/diagnostics-stderr.d.ts`、`dist/utils/flush-stdout.d.ts`，删除 `dist/utils/deprecation.d.ts`）；pi-tui 变更 12 个（主要是 `render(): readonly string[]`、`layout.d.ts` 新增 `LayoutRenderCache` / `renderChildLines`、TUI 新增 `setSuspendSignalHandler`）。顶层 `index.d.ts` 的导出清单两包都**无差异**；`core/extensions/types.d.ts` 只新增 `reportError`；`model-resolver.d.ts` 删了 `restoreModelFromSession`（本仓未引用）；`exec.d.ts`（信号退出码 128+N）、`package-manager/resource-loader`（`PackageCommandOutput`）、`agent-session-runtime`（`takeUnreportedDiagnostics`）、`tools/read`（`imageUnsupportedByModel`）均不改既有签名。
+- **CLI `--help` 差异**：仅 Qwen Token Plan 环境变量改名/拆分（`QWEN_TOKEN_PLAN_API_KEY`/`…_CN_API_KEY` → `QWEN_TOKEN_PLAN_TEAM_…` / `QWEN_TOKEN_PLAN_INDIVIDUAL_…` 四个变量，旧变量仍兼容）；本仓使用的旗标集合不变。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.6.0，2026-12-16）
+
+| 探针                                                   | 1.6.0 结果                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMOKE_VERSIONS="1.6.0" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ=2430` / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                                     |
+| `scripts/knobs-smoke.mjs`（PATH 1.6.0）                | **PASS**：timeout 收尸 / projectContext 默认 auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4141、none=3397（省 744）；口径 3432 / 3432；usage auto input=141 cacheRead=2048、none input=1184 cacheRead=640                                     |
+| `scripts/session-model-smoke.mjs`（PATH 1.6.0）        | **PASS**：显式父模型 `magpie/kimi/k3.1-pro` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 本机 `~/.pi/agent/models.json` 已无该 id（在 PATH 1.10.0 上同样失败，属环境项），本轮以 `SMOKE_MODEL` 改用现有模型 |
+| `scripts/compact-inject-smoke.mjs`（1.6.0 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                                       |
+| `scripts/ocr-smoke.mjs`                                | **PASS**（走 PATH pi 1.10.0）：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                               |
+
+- **L2 仓内门禁**（1.6.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 17 文件 351 条全过；`test:mutations:full` **110/110 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **全量 version-smoke**：更新钉子前按旧默认清单跑 **19 腿（18 版本 + PATH 1.10.0）fails=0**；按 §7 将默认清单收敛为常驻版本（floor / 跨分水岭 / 旧 ceiling / 新 ceiling）+ PATH 后复跑 **8 腿 fails=0**。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.6.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.6.0`；`pnpm-lock.yaml` 同步；假 pi 默认 `1.6.0`；live 默认 `SMOKE_VERSIONS=1.6.0`。
 
 ## Node 运行时（2026-11-04 实测）
 

@@ -80,7 +80,7 @@ gh api repos/earendil-works/pi/releases/tags/v<ver> --jq '.name + "\n" + .body' 
 - **blocked 不跳版**：`state.json` 中 `blocked:<target>` 未满 7 天则本轮跳过该版本、不重复折腾，**且不跳过它去跟更新的版本**（记 `deferred` 静默退出）；满 7 天后可再试一次，或由用户解除。
 - **上游变更取证**：读 `gh api repos/earendil-works/pi/releases/tags/v<target>` 正文，把 Breaking / 相关变更摘到 `report.md`。
 - **单版本策略（不跳版）**：
-  1. **静态比对**：`npm pack` 当前 ceiling 与 `<target>` 到 `/tmp/pi-inspect-<ver>/` 解包，比较公开导出/类型（`package.json` 的 `types`/`exports` 指向、dist 下的 `.d.ts`——确切声明路径在首轮适配时确认并写回本处）与 `pi --help` 差异；`@earendil-works/pi-tui` 同样比。
+  1. **静态比对**：`npm pack` 当前 ceiling 与 `<target>` 到 `/tmp/pi-inspect-<ver>/` 解包（`tar -xzf *.tgz --strip-components=1`），比较公开导出/类型与 CLI 帮助差异；`@earendil-works/pi-tui` 同样比。**声明路径（2026-12-16 首轮实测确认）**：`@earendil-works/pi-coding-agent` 类型入口 `dist/index.d.ts`（`exports["."].types`；`./rpc-entry` 只有 `import` → `dist/bundle/rpc-entry.js`），`@earendil-works/pi-tui` 类型入口 `dist/index.d.ts`（无 `exports` map，`main: dist/index.js`）；做法 = 比 `package.json` 的 `types`/`exports` + `dist/**/*.d.ts` 清单与内容 diff + `node <包>/dist/bundle/cli.js --help` 输出 diff。
   2. **单版真机**：用现有构建对 `<target>` 跑 `SMOKE_VERSIONS="<target>" bash scripts/version-smoke.sh`（脚本自愈装 shim 到 `/tmp/ptc-smoke-pi-<target>`，一次真模型四腿契约）。**任一层红都算有问题、进 §9 排障路径**——下一个版本有问题就停下处理，不跳过它去跟更新的版本。
   3. 静态 + 真机全绿 → 进正常跟版路径，**ceiling 只升到 `<target>` 这一个版本**；仍有更高版本（`<latest>` > `<target>`）时留待后续轮次按同一流程逐版继续。
 
