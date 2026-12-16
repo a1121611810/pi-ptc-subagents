@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.6.0，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.6.1，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -226,7 +226,9 @@ floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版�
 | 1.4.0           | ✓              | ✓             | ✓               | ✓                     | ✓        | 4600 → 3856（省 744）      |
 | 1.5.0           | ✓              | ✓             | ✓               | ✓                     | ✓        | 4141 → 3397（省 744）      |
 | 1.5.1           | ✓              | ✓             | ✓               | ✓                     | ✓        | 4141 → 3397（省 744）      |
-| 1.5.2（现行）   | ✓              | ✓             | ✓               | ✓                     | ✓        | 4141 → 3397（省 744）      |
+| 1.5.2           | ✓              | ✓             | ✓               | ✓                     | ✓        | 4141 → 3397（省 744）      |
+| 1.6.0           | ✓              | ✓             | ✓               | ✓                     | ✓        | 4141 → 3397（省 744）      |
+| 1.6.1（现行）   | ✓              | ✓             | ✓               | ✓                     | ✓        | 4141 → 3397（省 744）      |
 
 - **省的是系统提示词的固定字节**（本探针的 AGENTS.md 是 744 字符，含新增的口径节）；`usage.input` 受缓存冷热影响，
   **跨版本/跨轮不可横比**（缓存命中时几乎为 0）——比大小要看节长，不看 input。
@@ -409,6 +411,33 @@ pi 1.6.0 于本机检查时已在 npm 发布；按逐版跟版规程只追 ceili
 - **全量 version-smoke**：更新钉子前按旧默认清单跑 **19 腿（18 版本 + PATH 1.10.0）fails=0**；按 §7 将默认清单收敛为常驻版本（floor / 跨分水岭 / 旧 ceiling / 新 ceiling）+ PATH 后复跑 **8 腿 fails=0**。
 - 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.6.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.6.0`；`pnpm-lock.yaml` 同步；假 pi 默认 `1.6.0`；live 默认 `SMOKE_VERSIONS=1.6.0`。
 
+## pi 1.6.1 适配（2026-12-17 实测）
+
+pi 1.6.1 于本轮检查时在 npm 可查；按逐版跟版规程只追 ceiling 1.6.0 的下一个版本 **1.6.1**（1.7.0 / 1.8.0 / 1.9.0 / 1.9.1 / 1.10.0 留待后续轮次）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.6.0 vs 1.6.1 的 npm pack 解包 diff）
+
+- 比法同 1.6.0 节：`npm pack` 两版解包到 `/tmp/pi-inspect-<ver>/`，比 `package.json` 的 `main`/`types`/`exports`、`dist/**/*.d.ts` 清单与内容 diff、`node <包>/dist/bundle/cli.js --help`。
+- **声明面**：两包 `main`/`types`/`exports` 与顶层 `dist/index.d.ts` **均无差异**；`.d.ts` 清单无增删。
+- **上游 1.6.1 Breaking**：`showCacheMissNotices` 设置拆成四项 `notices.*`，`SettingsManager.getShowCacheMissNotices()` / `setShowCacheMissNotices()` 删除（改用 `getNotices()` / `setNotice()`）。**本仓零影响**：`showCacheMissNotices` / `SettingsManager` 在 `packages/`、`scripts/`、`tests/` grep 零命中。
+- **类型面**：pi-coding-agent 变更 20 个 `.d.ts`（settings-manager/settings-schema 的 notices 拆分；`extensions/types.d.ts` 为 `ctx.ui.select/confirm/input` 新增可选 `blockedKind`；bash 工具新增 `full_output_error` / `fullOutputError`；`output-files` 的 `createOutputFileStream` 返回 `OutputFileStream`【`close()` 返回 `OutputFileResult`】；`core/messages.d.ts` 新增 `bashTruncationNote`；`core/resolve-config-value.d.ts` 新增 `clearConfigValueCacheEntry`；`extensions/mcp/tools.d.ts` 删除 `createMcpResultSchema` 与 `toModelContent`——本仓均未引用，grep 零命中）；pi-tui 变更 3 个（`editor` / `stdin-buffer` / `terminal-image`，既有签名未变）。
+- **CLI `--help` 差异**：仅解包路径不同（jiti-static-loader 绝对路径），旗标集合无变化。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.6.1，2026-12-17）
+
+| 探针                                                   | 1.6.1 结果                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMOKE_VERSIONS="1.6.1" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ=2430` / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                     |
+| `scripts/knobs-smoke.mjs`（PATH 1.6.1）                | **PASS**：timeout 收尸 / projectContext 默认 auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4141、none=3397（省 744）；口径 带上下文 3432 / 不带上下文 3300；usage auto input=271 cacheRead=1920、none input=1185 cacheRead=640 |
+| `scripts/session-model-smoke.mjs`（PATH 1.6.1）        | **PASS**：显式父模型 `magpie/kimi/k3.1-pro` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 不在本机 `~/.pi/agent/models.json`（环境项），本轮以 `SMOKE_MODEL` 改用现有模型                    |
+| `scripts/compact-inject-smoke.mjs`（1.6.1 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                       |
+| `scripts/ocr-smoke.mjs`（PATH pi 1.10.0）              | **PASS**：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                                    |
+
+- **L2 仓内门禁**（1.6.1 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 17 文件 351 条全过；`test:mutations:full` **110/110 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.6.0）/ 新 ceiling（1.6.1）+ PATH 共 **8 腿 fails=0**；每腿 `RUN=42` / `READ=2430` / `PAR=2` / `isError` 0。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.6.1`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.6.1`；`pnpm-lock.yaml` 同步；假 pi 默认 `1.6.1`；live 默认 `SMOKE_VERSIONS=1.6.1`。
+
 ## Node 运行时（2026-11-04 实测）
 
 pi 矩阵与 Node 运行时解耦（分水岭全是 pi 侧 API 面）；本节是 Node 侧的实测基线，防「原生 TS」误导。
@@ -439,7 +468,7 @@ CI 守 22/24/26 三腿（ci.yml 矩阵）；publish 仍钉 24（trusted publishi
 ## 待测
 
 中间版本的**执行链冒烟**已覆盖（0.87 / 0.99 / 1.0 / 1.1 / 1.2 / 1.3，见上）；
-**旋钮探针覆盖 11 个版本**（0.86.0 / 0.87.1 / 0.99.0 / 1.0.0 / 1.1.0 / 1.2.0 / 1.3.0 / 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2）；
+**旋钮探针覆盖 13 个版本**（0.86.0 / 0.87.1 / 0.99.0 / 1.0.0 / 1.1.0 / 1.2.0 / 1.3.0 / 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1）；
 **floor 的 codemode/exposure 行为已于 2026-10-31 查清**（见上）。1.5 的三个补丁版已逐版安装实测；
 其余 minor 仍按分水岭取样。仍未做的：`1.x` 能力表里未直接观测的 codemode 差分（依赖旧仓 16 项探针结论）。
 下次 pi 发版或动了门/可见性/codemode 探测相关代码时补测。
