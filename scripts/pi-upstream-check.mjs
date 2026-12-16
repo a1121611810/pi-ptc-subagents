@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 只读漂移检查：查询 npm 上 @earendil-works/pi-coding-agent / pi-tui 的 latest，
 // 对照仓内 7 处版本钉子（见 workflows/auto-maintenance.md「版本发现」）。
+// 输出 nextVersion = 大于 ceiling 的最小版本（本轮目标版本）与 missing = 全部大于 ceiling 的版本。
 // 用法：node scripts/pi-upstream-check.mjs [--json] [--assume-latest <ver>]
 //   --json                机器可读输出（stdout 单个 JSON）
 //   --assume-latest <ver> 不查 npm，假定 pi 与 pi-tui 的 latest 都是 <ver>（离线自检用）
@@ -243,9 +244,15 @@ if (!frozenOk)
   );
 
 let missing = [];
+let nextVersion = null;
 if (SEMVER.test(latestPi) && cmp(latestPi, ceiling) > 0) {
-  missing = assumedLatest ? [] : npmVersionsAbove(PI, ceiling);
-  if (!missing.includes(latestPi)) problems.push("npm versions 清单里没有 latest " + latestPi);
+  if (assumedLatest) {
+    nextVersion = assumedLatest;
+  } else {
+    missing = npmVersionsAbove(PI, ceiling);
+    nextVersion = missing[0] ?? null;
+    if (!missing.includes(latestPi)) problems.push("npm versions 清单里没有 latest " + latestPi);
+  }
 }
 
 const drifted =
@@ -260,6 +267,7 @@ const result = {
   ok: status === "no-drift",
   upstream: { [PI]: latestPi, [TUI]: latestTui },
   ceiling,
+  nextVersion,
   missing,
   pins,
   frozen: { floor, peers, expectedPeerRange: peerExpected, ok: frozenOk },
@@ -293,6 +301,7 @@ if (asJson) {
   lines.push(
     "硬边界（仅展示，不自动改）：peer " + JSON.stringify(peers) + (frozenOk ? "  ok" : "  DIFF"),
   );
+  if (nextVersion) lines.push("下一目标版本（大于 ceiling 的最小版本）：" + nextVersion);
   if (missing.length > 0) lines.push("缺失版本（" + missing.length + "）：" + missing.join(" "));
   if (drifted) {
     lines.push("");

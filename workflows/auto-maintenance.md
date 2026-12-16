@@ -1,6 +1,6 @@
 # 自动维护（pi 上游跟版规程）
 
-本文件是 pi-ptc-subagents 日常跟版的执行规格：每日定时任务读完本文件即可执行；改流程只改本文件，不改定时任务。**不要把会过期的当前版本号写进本文件**——所有版本一律用 `<ceiling>`（`docs/pi-version-matrix.md` 记录的 ceiling）、`<target>`（上游 npm latest）、`<ver>`（逐版验证中的某一版）指代，实际值以仓库文件与 npm 查询为准。
+本文件是 pi-ptc-subagents 日常跟版的执行规格：每日定时任务读完本文件即可执行；改流程只改本文件，不改定时任务。**不要把会过期的当前版本号写进本文件**——所有版本一律用 `<ceiling>`（`docs/pi-version-matrix.md` 记录的 ceiling）、`<target>`（大于 ceiling 的最小上游版本，即本轮目标版本）、`<latest>`（上游 npm latest）、`<ver>`（某一版）指代，实际值以仓库文件与 npm 查询为准。**每轮只追当前 ceiling 的下一个版本，不跳版**：有问题的版本停下处理，不跳过它去跟更新的版本。
 
 ## 0. 触发与范围
 
@@ -8,7 +8,7 @@
 - **仓库**：`$REPO=/Users/lilianda/develop/pi-ptc-subagents`。所有构建、验证、提交都在自建工作树里做；主工作树里的未提交/未跟踪文件（`.gitignore`、`bench/ab/`、`bench/ab2/`、`docs/proposals/route2-*` 等）一个字不碰。
 - **日志与状态**：事项（pi-ptc-subagents 日常维护）的 `artifacts/auto-maint/`（见 §11），不污染仓库。
 - **时限与串行**：单次运行总时限 90 分钟；每次运行最多追一个目标版本；重活串行，不并发跑重门禁。
-- **首轮例外**：历史多版积压的首次适配先人工盯（不在本规程的自动执行范围），规程只约束日常跟版。
+- **逐版追平**：若 ceiling 落后上游多个版本，每日定时每轮只适配并推进到下一个版本（`<ceiling>` 的直接后继），多个缺失版本留待后续轮次逐版处理；不跨版、不跳版。
 
 ## 1. 锁与进程预检
 
@@ -40,9 +40,9 @@ node scripts/pi-upstream-check.mjs          # 人读输出
 node scripts/pi-upstream-check.mjs --json   # 机器可读（落 run.json 用）
 ```
 
-- **只读**：不写仓库、不安装包；查询 npm 的 `@earendil-works/pi-coding-agent` 与 `@earendil-works/pi-tui` 的 `dist-tags.latest`，并对照仓内钉子。
+- **只读**：不写仓库、不安装包；查询 npm 的 `@earendil-works/pi-coding-agent` 与 `@earendil-works/pi-tui` 的 `dist-tags.latest`（以及 `pi-coding-agent` 的 `versions` 列表），给出 `nextVersion`（大于 ceiling 的最小版本，即 `<target>`；无则 `null`）与 `missing`（全部大于 ceiling 的版本），并对照仓内钉子。
 - **退出码**：`0` 无漂移 · `1` 有漂移 · `2` 检查未完成（网络/registry/解析失败，属黄线）。
-- `--assume-latest <ver>`：不查 npm、假定两包 latest 为 `<ver>`，仅供离线自检脚本（不列缺失版本）。
+- `--assume-latest <ver>`：不查 npm、假定两包 latest 为 `<ver>`，仅供离线自检脚本（不列缺失版本；`nextVersion` 在 `<ver>` 大于 ceiling 时取该假定值，否则 `null`）。
 
 脚本对账的 7 类钉子（下表 8 处位置，全部应等于 ceiling）：
 
@@ -59,11 +59,12 @@ node scripts/pi-upstream-check.mjs --json   # 机器可读（落 run.json 用）
 
 **硬边界（脚本只展示，绝不自动改）**：`docs/pi-version-matrix.md` 的 floor 与 `package.json` / `packages/entry/package.json` / `packages/tui/package.json` 三处 `peerDependencies`（下限 = 矩阵 floor）保持不动，**暂不加 `<2.0.0` 上限**（等 pi 2.0 出现再议）；若脚本报 floor/peer 契约不一致，属红灯交人工确认，不自动修。
 
-手工补充查询（脚本已覆盖 latest，下列用于缺失版本与上游说明）：
+手工补充查询（脚本已覆盖 latest 与 nextVersion，下列用于确认目标版本细节与上游说明）：
 
 ```bash
 git -C "$REPO" fetch origin main --tags
-npm view @earendil-works/pi-coding-agent versions --json     # 缺失版本 = > ceiling 的 semver 升序
+npm view @earendil-works/pi-coding-agent versions --json     # 升序中 > ceiling 的第一项 = 本轮 <target>；全部为缺失版本
+npm view @earendil-works/pi-tui versions --json              # 确认其中也有 <target>
 gh api repos/earendil-works/pi/releases/tags/v<ver> --jq '.name + "\n" + .body'   # 上游 GitHub 仓库是 earendil-works/pi
 ```
 
@@ -71,16 +72,17 @@ gh api repos/earendil-works/pi/releases/tags/v<ver> --jq '.name + "\n" + .body' 
 
 脚本退出 `0` → `run.json` 记 `status: "no-drift"` → 释放锁 → 结束。**不提交、不通知、不跑构建/模型测试。** 整个无漂移轮只花两次 npm 查询与一次脚本执行。
 
-## 4. 有漂移：发现与跨多版本策略
+## 4. 有漂移：目标版本选择与单版本适配策略
 
-- **目标版本** `<target>` = 上游两个包的共同 npm latest。**两包 latest 不一致**时视为上游异常/黄线：记 `deferred`，本轮不推进（不猜该跟哪个）。
-- **缺失版本集合** = `@earendil-works/pi-coding-agent` 的 `versions` 中小于 `<target>` 且大于 ceiling 的版本，按 semver 升序（`--json` 的 `missing`）。
-- **blocked 跳过**：`state.json` 中 `blocked:<ver>` 未满 7 天则本轮跳过该版本、不重复折腾；满 7 天后可再试一次，或由用户解除。
-- **上游变更取证**：逐版读 `gh api repos/earendil-works/pi/releases/tags/v<ver>` 正文，把 Breaking / 相关变更摘到 `report.md`。
-- **跨多版本策略（不跳版）**：
+- **目标版本** `<target>` = `@earendil-works/pi-coding-agent` 的 `versions` 中**大于 ceiling 的最小版本**（semver 升序第一项；`--json` 的 `nextVersion`）。**不是**直接取 npm latest；`<latest>` 只用于判断是否还有后续版本（脚本退出码规则仍按漂移判定）。
+- **目标版本可用性**：确认 `@earendil-works/pi-tui` 的 `versions` 里也有 `<target>`；没有（或两包 latest 不一致且影响到 `<target>`）视为上游异常/黄线：记 `deferred`，本轮不推进（不猜、不跳版）。
+- **缺失版本集合** = `@earendil-works/pi-coding-agent` 的 `versions` 中大于 ceiling 的版本，按 semver 升序（`--json` 的 `missing`，首项即 `<target>`）。本轮只处理 `<target>`；其余留待后续轮次逐版追平（每日定时继续下一个版本）。
+- **blocked 不跳版**：`state.json` 中 `blocked:<target>` 未满 7 天则本轮跳过该版本、不重复折腾，**且不跳过它去跟更新的版本**（记 `deferred` 静默退出）；满 7 天后可再试一次，或由用户解除。
+- **上游变更取证**：读 `gh api repos/earendil-works/pi/releases/tags/v<target>` 正文，把 Breaking / 相关变更摘到 `report.md`。
+- **单版本策略（不跳版）**：
   1. **静态比对**：`npm pack` 当前 ceiling 与 `<target>` 到 `/tmp/pi-inspect-<ver>/` 解包，比较公开导出/类型（`package.json` 的 `types`/`exports` 指向、dist 下的 `.d.ts`——确切声明路径在首轮适配时确认并写回本处）与 `pi --help` 差异；`@earendil-works/pi-tui` 同样比。
-  2. **逐版单腿真机**：用现有构建对每个缺失版本跑单版 `SMOKE_VERSIONS="<ver>" bash scripts/version-smoke.sh`（脚本自愈装 shim 到 `/tmp/ptc-smoke-pi-<ver>`，每版一次真模型四腿契约）。**任一层、任一版本红都算有问题、进 §9 排障路径**——不允许跳过中间版只测最新。
-  3. 静态 + 逐版全绿 → 进正常跟版路径，**ceiling 一次升到 `<target>`**。
+  2. **单版真机**：用现有构建对 `<target>` 跑 `SMOKE_VERSIONS="<target>" bash scripts/version-smoke.sh`（脚本自愈装 shim 到 `/tmp/ptc-smoke-pi-<target>`，一次真模型四腿契约）。**任一层红都算有问题、进 §9 排障路径**——下一个版本有问题就停下处理，不跳过它去跟更新的版本。
+  3. 静态 + 真机全绿 → 进正常跟版路径，**ceiling 只升到 `<target>` 这一个版本**；仍有更高版本（`<latest>` > `<target>`）时留待后续轮次按同一流程逐版继续。
 
 ## 5. 独立工作树
 
@@ -126,7 +128,7 @@ node scripts/compact-inject-smoke.mjs /tmp/ptc-smoke-pi-<target>/node_modules/.b
 node scripts/ocr-smoke.mjs
 ```
 
-收尾（跨多版首轮或发版前）再跑一次全量 `bash scripts/version-smoke.sh`（脚本内置固定版本清单 + PATH 腿），确认 floor 与旧 ceiling 不回归。`publish.yml` 保持不跑真机（CI 无凭据），真机门禁由本流程在打 tag 前跑。
+收尾（每轮跟版或发版前）再跑一次全量 `bash scripts/version-smoke.sh`（脚本内置固定版本清单 + PATH 腿），确认 floor 与旧 ceiling 不回归。`publish.yml` 保持不跑真机（CI 无凭据），真机门禁由本流程在打 tag 前跑。
 
 ### 判定
 
@@ -140,7 +142,7 @@ node scripts/ocr-smoke.mjs
 
 - 7 处钉子（§2 表）：`package.json` devDep `^<target>`；`packages/entry/package.json`、`packages/tui/package.json` 的 `pi-tui` 精确 `<target>`；`pnpm install` 更新 `pnpm-lock.yaml`；`tests/helpers/pi-harness.ts` 顶层 `fakePiOnPath("<target>")`；`tests/live/version-smoke.test.ts` 默认 `SMOKE_VERSIONS` 改 `<target>`；`scripts/version-smoke.sh` 的 `VERSIONS` 清单；`docs/pi-version-matrix.md` ceiling。
 - `scripts/version-smoke.sh` 的 `VERSIONS`：默认只常驻最新 ceiling（控制全量时长），保留跨分水岭版本；逐版追平期的中间版本实测结果记进矩阵，不常驻。
-- `docs/pi-version-matrix.md`：更新 ceiling；新增「pi <target> 适配」一节，写清逐版实测结果、真机数字、静态比对结论、待测清零。
+- `docs/pi-version-matrix.md`：更新 ceiling；新增「pi <target> 适配」一节，写清本轮 `<target>` 的实测结果、真机数字、静态比对结论、待测清零（后续轮次逐版追加）。
 - `NOTES.md`「pi 版本素材」：更新 PATH 上的 pi 版本与 shim 目录说明。
 - 若修了 PTC/dispatch 代码：按 `AGENTS.md` 硬规矩同步两份状态 HTML（`docs/prototypes/ptc-runtime-status.html`、`docs/prototypes/dispatch-engine-status.html` 及站点副本，以 `test:site` 门禁为准）；新增能力同步 `tests/registry/*.mjs` 能力矩阵（否则变异门禁红）；模型面散文中进 `routes`。
 - **纯文档/钉子/ceiling 跟版**：不 bump 版本、不写 CHANGELOG、不打 tag，提交：`chore(compat): 跟进 pi <target>（ceiling/pins/matrix）`。
@@ -169,7 +171,7 @@ skills 位于 `~/.agents/skills`（用 `skill` 工具按名加载；仓库内的
 3. **设计/范围（按需）**：涉及模块边界或接口调整用 `codebase-design`（必要时 `domain-modeling`/`grill-with-docs`），以仓内 ADR/spec/`GLOSSARY.md` 为准；破坏面大先用 `to-spec` 写清范围再 `implement-spec`；不需要动结构就跳过。
 4. **`tdd` + `implement`**：先加失败测试/探针，再最小修复（遵守 ponytail 与 AGENTS：散文中进 `routes`、同步状态 HTML、新增能力同步 `tests/registry/*.mjs`）。
 5. **`code-review` + `ponytail-review`**：提交前独立 review 改动，检查无越界、无秘密、无多余抽象。
-6. **重跑验证**：失败项 → L2 全套 → L3 真机 → 新版本单版/逐版 smoke → 全量 `version-smoke.sh`（含 floor）全绿、矩阵补上实测数字，才算修好 → 回 §8 提交/推送/发版。
+6. **重跑验证**：失败项 → L2 全套 → L3 真机 → `<target>` 单版 smoke → 全量 `version-smoke.sh`（含 floor）全绿、矩阵补上实测数字，才算修好 → 回 §8 提交/推送/发版。
 7. **修不好 / 超范围（停止升级）**：
    - **每个版本最多自动修 2 轮**；同一失败没有新假设不重复烧。
    - 遇到需要产品决策的事（放弃 floor、改 peer 区间、改公共 API、大重构）或 2 轮仍红 → 立即停手：**不 push**、保留工作树（报告路径+分支）、写本地 issue 草稿 `artifacts/auto-maint/<YYYY-MM-DD>/issue-draft.md`（含证据、复现命令、建议标签——按 `docs/agents/triage-labels.md`：`needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`）、桌面通知并回报用户，等用户决定；`state.json` 记 `blocked:<ver>`（7 天内定时任务跳过）。
@@ -193,7 +195,7 @@ skills 位于 `~/.agents/skills`（用 `skill` 工具按名加载；仓库内的
 
 每次运行在事项的 `artifacts/auto-maint/` 下落：
 
-- `<YYYY-MM-DD>/run.json`：检测到的 upstream/ceiling/missing、判定（`no-drift` / `deferred` / `ok` / `blocked` / `red`）、各门禁结果、commit sha、是否发版、耗时。
+- `<YYYY-MM-DD>/run.json`：检测到的 upstream/ceiling/nextVersion/missing、判定（`no-drift` / `deferred` / `ok` / `blocked` / `red`）、各门禁结果、commit sha、是否发版、耗时。
 - `<YYYY-MM-DD>/logs/`：命令输出（脱敏；不落凭据/token）。
 - `<YYYY-MM-DD>/report.md`：人读摘要；红灯时另有 `issue-draft.md`。
 - `state.json`（跨次状态）：`last-seen-version`、`yellow-streak`、`blocked:<ver>`（含日期，7 天过期）。
@@ -211,7 +213,7 @@ skills 位于 `~/.agents/skills`（用 `skill` 工具按名加载；仓库内的
 - 永不 force push、不改写历史、不删远端 tag、不 unpublish；推送只做 fast-forward `HEAD:main`。
 - 只在 `.worktrees/auto-maint-pi-<target>` 工作；主工作树原有脏/未跟踪文件一个字不动；提交只显式 `git add` 路径，绝不 `git add -A`。
 - 锁 + 进程预检先于一切；重活串行；单次运行总时限 90 分钟，命令设超时（`version-smoke.sh` 内部每腿 `timeout 300`），超时即停并记 `deferred`。
-- 红线每版最多自动修 2 轮；每次运行最多追一个目标版本。
+- 红线每版最多自动修 2 轮；每次运行最多追一个目标版本（当前 ceiling 的下一个版本），不跳版。
 - 不改 peer/floor 契约（保持矩阵 floor 与 `peerDependencies` 下限一致，暂不加 `<2.0.0`）。
 - 不自动开 GitHub issue/PR；不本地 `npm publish`；不动用户主工作树、别的会话、定时任务自身、本机全局 pi。
 - 凭据只在脚本自建的临时隔离目录使用，不写日志、不进仓；无漂移时不发生任何真模型调用。
@@ -223,9 +225,9 @@ skills 位于 `~/.agents/skills`（用 `skill` 工具按名加载；仓库内的
    - 退出 `0` → 记 `no-drift`，释放锁，结束（§3）。
    - 退出 `2` → 记 `deferred`，按黄线规则处理（§6）。
    - 退出 `1` → 继续。
-3. 确认两个包 latest 一致、非 blocked、读上游 Release 说明（§4）。
+3. 取 `<target>` = `nextVersion`（大于 ceiling 的最小版本），确认 pi-tui 也有该版本、非 blocked，读 `v<target>` 上游 Release 说明（§4）。
 4. 建独立工作树并 `pnpm install`（§5）。
-5. 跨多版本：静态比对 + 逐版单腿（§4）；任一红 → §9。
+5. 单版本：静态比对 + `<target>` 真机单腿（§4）；红 → §9 停下处理，不跳版。
 6. L2 门禁 + L3 真机（§6）；按绿/黄/红判定分流。
 7. 绿 → 更新钉子与文档（§7）→ 显式 add/提交 → fetch/rebase → fast-forward 推 `main`（§8）；含代码修复则继续分层发版（§10）。
 8. 收尾：移除工作树与分支、核对主工作树状态、写 `run.json`/`report.md`、按 §11 通知、释放锁。
