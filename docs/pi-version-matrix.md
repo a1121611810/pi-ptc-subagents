@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.6.1，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.7.0，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -437,6 +437,34 @@ pi 1.6.1 于本轮检查时在 npm 可查；按逐版跟版规程只追 ceiling 
 - **L2 仓内门禁**（1.6.1 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 17 文件 351 条全过；`test:mutations:full` **110/110 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
 - **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.6.0）/ 新 ceiling（1.6.1）+ PATH 共 **8 腿 fails=0**；每腿 `RUN=42` / `READ=2430` / `PAR=2` / `isError` 0。
 - 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.6.1`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.6.1`；`pnpm-lock.yaml` 同步；假 pi 默认 `1.6.1`；live 默认 `SMOKE_VERSIONS=1.6.1`。
+
+## pi 1.7.0 适配（2026-12-19 实测）
+
+pi 1.7.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规程只追 ceiling 1.6.1 的下一个版本 **1.7.0**（1.8.0 / 1.9.0 / 1.9.1 / 1.10.0 留待后续轮次）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.6.1 vs 1.7.0 的 npm pack 解包 diff）
+
+- 比法同 1.6.1 节：`npm pack` 两版解包到 `/tmp/pi-inspect/`，比 `package.json` 的 `main`/`types`/`exports`、`dist/**/*.d.ts` 清单与内容 diff、`node <包>/dist/bundle/cli.js --help`。
+- **声明面**：两包 `main`/`types`/`exports` 与顶层 `dist/index.d.ts`——pi-coding-agent **完全无差异**；pi-tui 的 `index.d.ts` 只**新增**一组导出（`formatProgramResume` / `formatProgramResumeClear` / `takeProgramResumeToken` 与 `ProgramResumeCommand` / `ProgramResumeSender` 类型），无既有签名改动。
+- **`.d.ts` 清单差异**：pi-coding-agent 增 `dist/cli/agent-dir-arg.d.ts`、`dist/modes/interactive/program-resume-reporter.d.ts`，删 `dist/core/telemetry.d.ts`；pi-tui 增 `dist/program-resume.d.ts`。
+- **上游 1.7.0 Breaking**：移除安装遥测（`/api/report-install`、`enableInstallTelemetry` 设置、`PI_TELEMETRY` 环境变量）。**本仓零影响**：`PI_TELEMETRY` / `enableInstallTelemetry` / `InstallTelemetry` 在 `packages/`、`scripts/`、`tests/` grep 零命中。
+- **CLI `--help` 差异**：新增 `--agent-dir <dir>`（`PI_CODING_AGENT_DIR` 的命令行形式，程序恢复协议用），`PI_CODING_AGENT_DIR` 说明补「overridden by --agent-dir」，删除 `PI_TELEMETRY` 一行；其余仅解包路径不同。本仓用到的旗标集合不变。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.7.0，2026-12-19）
+
+| 探针                                                   | 1.7.0 结果                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMOKE_VERSIONS="1.7.0" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ=2430` / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                     |
+| `scripts/knobs-smoke.mjs`（PATH 1.7.0）                | **PASS**：timeout 收尸 / projectContext 默认 auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4141、none=3397（省 744）；口径 带上下文 3432 / 不带上下文 3300；usage auto input=141 cacheRead=2048、none input=1184 cacheRead=640 |
+| `scripts/session-model-smoke.mjs`（PATH 1.7.0）        | **PASS**：显式父模型 `magpie/workbuddy-ai/deepseek-v4.1-flash` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 不在本机 `/.pi/agent/models.json（环境项），本轮以 `SMOKE_MODEL` 改用现有模型   |
+| `scripts/compact-inject-smoke.mjs`（1.7.0 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                       |
+| `scripts/ocr-smoke.mjs`（PATH pi 1.10.0）              | **PASS**：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                                    |
+
+- **本轮环境插曲（非版本不兼容）**：`SMOKE_MODEL=magpie/kimi/k3.1-pro` 跑 session-model 探针时父模型返回**空内容**、没派发孩子。归因：同一模型在 **1.6.1 与 1.7.0 上表现一致**（都空），换 `magpie/workbuddy-ai/deepseek-v4.1-flash` 与 `magpie/deepseek/deepseek-flash` 立刻正常派发 ⇒ 模型侧偶发，不构成 pi 版本回归。
+- **L2 仓内门禁**（1.7.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 17 文件 351 条全过；`test:mutations:full` **110/110 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.6.1）/ 新 ceiling（1.7.0）+ PATH 共 **8 腿 fails=0**。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.7.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.7.0`；`pnpm-lock.yaml` 同步；假 pi 默认 `1.7.0`；live 默认 `SMOKE_VERSIONS=1.7.0`。
 
 ## Node 运行时（2026-11-04 实测）
 
