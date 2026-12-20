@@ -1,0 +1,81 @@
+# made by 100x verify mutate
+# command: real=$(dirname "$(cd node_modules && pwd -P)"); [ -e packages/entry/node_modules ] || ln -s "$real/packages/entry/node_modules" packages/entry/node_modules; (cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts
+# defect: scripts/changelog-check.mjs:24 compare: !== becomes ===
+# exit: 1
+# digest: 425e44e4dfd8127c
+FAIL  changelog-check-parity. a planted defect made the check fail at scripts/changelog-check.mjs:24: compare: !== becomes === (exit 1)
+<DIR>/ptc/cli.js.map     asset │ size:   4.52 kB
+<DIR>/worker.js.map      asset │ size:  12.89 kB
+<DIR>/ptc-engine.js.map  asset │ size:  34.15 kB
+<DIR>/index.js.map       asset │ size: 375.03 kB
+<DIR>/ptc/index.js       chunk │ size:   0.13 kB
+<DIR>/ptc/cli.js         chunk │ size:   1.58 kB
+<DIR>/worker.js          chunk │ size:   4.67 kB
+<DIR>/ptc-engine.js      chunk │ size:   7.28 kB
+<DIR>/index.js           chunk │ size:  80.84 kB
+
+✔ rolldown v1.2.15 Finished in 19.15 ms
+
+ RUN  v5.1.0 <project>
+
+ ❯ |pi| tests/pi/changelog.test.ts (14 tests | 2 failed) 52ms
+   × 一致性检查脚本：坏夹具能报红并点名 14ms
+   × 一致性检查脚本 CLI：坏输入退出码 1 并点名，干净输入退出码 0 34ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 一致性检查脚本：坏夹具能报红并点名
+AssertionError: 好夹具不许报错: expected [ { version: '1.0.0', …(1) }, …(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "problem": "empty-in-zh",
++     "version": "1.0.0",
++   },
++   {
++     "problem": "empty-in-en",
++     "version": "1.0.0",
++   },
++ ]
+
+ ❯ tests/pi/changelog.test.ts:234:27
+    232|     pkgVersion: "1.0.0",
+    233|   });
+    234|   expect(good, "好夹具不许报错").toEqual([]);
+       |                           ^
+    235|   // 中文缺一段
+    236|   const missing = mod.checkChangelogs({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 一致性检查脚本 CLI：坏输入退出码 1 并点名，干净输入退出码 0
+AssertionError: 更新日志一致性检查不通过：
+  - [1.0.0] empty-in-zh
+  - [1.0.0] empty-in-en
+: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/pi/changelog.test.ts:325:36
+    323|   const script = join(dir, "scripts", "changelog-check.mjs");
+    324|   const good = spawnSync(process.execPath, [script], { encoding: "utf8…
+    325|   expect(good.status, good.stderr).toBe(0);
+       |                                    ^
+    326|   expect(good.stdout).toContain("更新日志一致性检查通过");
+    327|   // 只差一项：缺 foo token（bad 分支能测出「只要有问题就退 1」）
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 12 passed (14)
+   Start at  21:51:20
+   Duration  438ms (import 83%, tests 14%, transform 3%)

@@ -1,0 +1,40 @@
+$ real=$(dirname "$(cd node_modules && pwd -P)"); [ -e packages/entry/node_modules ] || ln -s "$real/packages/entry/node_modules" packages/entry/node_modules; (cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts
+mutate changelog-check-parity
+files scripts/changelog-check.mjs
+planted 20 of 110 possible edits (sampled, seed 1, at most 20).
+killed    19. The check failed on a planted defect.
+survived  1. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     19 of 20 caught of the defects that ran, 95%.
+
+survivors. Each is a defect the check did not notice.
+  scripts/changelog-check.mjs:133  number: 1 becomes 0
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    scripts/changelog-check.mjs:24  compare: !== becomes ===. exit 1
+  killed    scripts/changelog-check.mjs:36  condition: !zh.has(version) becomes false. exit 1
+  killed    scripts/changelog-check.mjs:37  word: "empty-in-zh" becomes "empty-in-en". exit 1
+  killed    scripts/changelog-check.mjs:38  compare: === becomes !==. exit 1
+  killed    scripts/changelog-check.mjs:38  word: "empty-in-en" becomes "missing-in-en". exit 1
+  killed    scripts/changelog-check.mjs:38  word: "empty-in-en" becomes "-". exit 1
+  killed    scripts/changelog-check.mjs:38  word: "empty-in-en" becomes "utf8". exit 1
+  killed    scripts/changelog-check.mjs:75  condition: !a.has(token) becomes true. exit 1
+  killed    scripts/changelog-check.mjs:104  word: "-" becomes "empty-in-zh". exit 1
+  killed    scripts/changelog-check.mjs:107  word: "-" becomes "missing-in-zh". exit 1
+  killed    scripts/changelog-check.mjs:107  word: "-" becomes "empty-in-zh". exit 1
+  killed    scripts/changelog-check.mjs:107  word: "-" becomes "utf8". exit 1
+  killed    scripts/changelog-check.mjs:121  condition: !checkPackageVersion(enText, pkgVersion) becomes true. exit 1
+  killed    scripts/changelog-check.mjs:121  condition: !checkPackageVersion(enText, pkgVersion) becomes false. exit 1
+  killed    scripts/changelog-check.mjs:122  word: "package-version-not-a-top-section" becomes "-". exit 1
+  killed    scripts/changelog-check.mjs:125  word: "-" becomes "missing-in-zh". exit 1
+  survived  scripts/changelog-check.mjs:133  number: 1 becomes 0
+  killed    scripts/changelog-check.mjs:140  condition: problems.length > 0 becomes false. exit 1
+  killed    scripts/changelog-check.mjs:140  number: 0 becomes 1. exit 1
+  killed    scripts/changelog-check.mjs:145  number: 1 becomes 0. exit 1

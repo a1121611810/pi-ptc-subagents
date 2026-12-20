@@ -1,0 +1,125 @@
+# made by 100x verify mutate
+# command: real=$(dirname "$(cd node_modules && pwd -P)"); [ -e packages/entry/node_modules ] || ln -s "$real/packages/entry/node_modules" packages/entry/node_modules; (cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts
+# defect: packages/entry/src/changelog.ts:35 condition: explicit.startsWith("zh") becomes true
+# exit: 1
+# digest: cb29fb77c39a6cb2
+FAIL  changelog-lang-state. a planted defect made the check fail at packages/entry/src/changelog.ts:35: condition: explicit.startsWith("zh") becomes true (exit 1)
+<DIR>/ptc/cli.js.map     asset │ size:   4.52 kB
+<DIR>/worker.js.map      asset │ size:  12.89 kB
+<DIR>/ptc-engine.js.map  asset │ size:  34.15 kB
+<DIR>/index.js.map       asset │ size: 374.52 kB
+<DIR>/ptc/index.js       chunk │ size:   0.13 kB
+<DIR>/ptc/cli.js         chunk │ size:   1.58 kB
+<DIR>/worker.js          chunk │ size:   4.67 kB
+<DIR>/ptc-engine.js      chunk │ size:   7.28 kB
+<DIR>/index.js           chunk │ size:  80.47 kB
+
+✔ rolldown v1.2.15 Finished in 23.63 ms
+
+ RUN  v5.1.0 <project>
+
+ ❯ |pi| tests/pi/changelog.test.ts (14 tests | 4 failed) 76ms
+   × 语言判定：显式开关最高，其余值忽略 4ms
+   × 语言判定：LC_ALL > LC_MESSAGES > LANG，空值与 POSIX/C 跳过 0ms
+   × 语言判定：Intl 抛错不往外抛，回退 en 0ms
+   × transformer：非 changelog 面原样返回；英文 locale 逐字节不变 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 语言判定：显式开关最高，其余值忽略
+AssertionError: expected 'zh' to be 'en' // Object.is equality
+
+Expected: "en"
+Received: "zh"
+
+ ❯ tests/pi/changelog.test.ts:66:55
+     64|   expect(resolveLang({ PI_PTC_LANG: "zh" }, "en-US")).toBe("zh");
+     65|   expect(resolveLang({ PI_PTC_LANG: "ZH-Hans" }, "en-US")).toBe("zh");
+     66|   expect(resolveLang({ PI_PTC_LANG: "en" }, "zh-CN")).toBe("en");
+       |                                                       ^
+     67|   // 不认识的显式值当没写 ⇒ 落到后面的判定
+     68|   expect(resolveLang({ PI_PTC_LANG: "fr" }, "zh-CN")).toBe("zh");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 语言判定：LC_ALL > LC_MESSAGES > LANG，空值与 POSIX/C 跳过
+AssertionError: expected 'zh' to be 'en' // Object.is equality
+
+Expected: "en"
+Received: "zh"
+
+ ❯ tests/pi/changelog.test.ts:77:80
+     75|   expect(resolveLang({ LANG: "zh-HK" }, "en-US")).toBe("zh");
+     76|   // LC_ALL 说了算
+     77|   expect(resolveLang({ LC_ALL: "en_US.UTF-8", LANG: "zh_CN.UTF-8" }, "…
+       |                                                                                ^
+     78|   // 空值与 POSIX/C 表示「没意见」，不能盖住后面的
+     79|   expect(resolveLang({ LC_ALL: "", LC_MESSAGES: "C", LANG: "zh_CN.UTF-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 语言判定：Intl 抛错不往外抛，回退 en
+AssertionError: expected 'zh' to be 'en' // Object.is equality
+
+Expected: "en"
+Received: "zh"
+
+ ❯ tests/pi/changelog.test.ts:90:40
+     88|       throw new Error("no intl here");
+     89|     };
+     90|     expect(resolveLang({}, undefined)).toBe("en");
+       |                                        ^
+     91|   } finally {
+     92|     (Intl as { DateTimeFormat: unknown }).DateTimeFormat = original;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > transformer：非 changelog 面原样返回；英文 locale 逐字节不变
+AssertionError: expected '# Changelog\n\n## pi-ptc-subagents [7…' to be '# Changelog\n\n## pi-ptc-subagents [7…' // Object.is equality
+
+- Expected
++ Received
+
+@@ -1,13 +1,23 @@
+  # Changelog
+
+  ## pi-ptc-subagents [7.15.1] - 2026-11-15
+
+- ### Fixed
++ ### 修复
+
+- - **The official OCR tool no longer reports "nothing was recognised" as a success.**
+-   The official endpoint sometimes answers HTTP 200 while recognising no text at all.
++ - **官方 DeepSeek OCR 工具不再把「什么都没识别出来」当成成功。** 官方端点有时会回 HTTP 200，
++   却一个字符都没识别出来（页面列表回来了，但每页正文都是空的——或者干脆连页面都没回来）。
++   渲染结果现在会明说这件事，并附一条尾注
++   （`（官方没识别出正文——可能是空白页、扫描件识别失败或格式不支持；可重试）`）。
++   以前模型只看到一个光秃秃的页头加空正文，分不清「官方什么都没识别出来」和
++   「这份文档确实是空白页」。
++ - **识别失败不再被记住。** OCR 记忆守卫原来判的是「官方有没有回页面」，所以一份页面列表齐全、
++   正文全空的结果会被缓存：下次要同一个文件时命中记忆，不再问官方，把一次偶发失败变成
++   永久结论。守卫现在改用与那条尾注相同的判据（有没有哪一页带着识别出来的文字），
++   这种结果既不缓存也不报成「已识别」。配额释放不变——官方确实对那次请求计了费。
++ - **OCR 工具的机器可读通道现在会说明有没有识别出东西。** `structuredContent` 在页数旁边
++   带了一个 `recognized` 布尔值：`pages: 1` 分不清「一页文字」和「官方回了一页空的」。
+
+  ## other-package [7.15.1] - 2026-10-01
+
+  ### Fixed
+
+
+ ❯ tests/pi/changelog.test.ts:171:75
+    169|   process.env.PI_PTC_LANG = "en";
+    170|   expect(changelogTransformer(EN_MARKDOWN, { messageType: "user" })).t…
+    171|   expect(changelogTransformer(EN_MARKDOWN, { messageType: "changelog" …
+       |                                                                           ^
+    172|   expect(changelogTransformer(EN_MARKDOWN)).toBe(EN_MARKDOWN);
+    173| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 10 passed (14)
+   Start at  21:51:27
+   Duration  505ms (import 65%, tests 17%, transform 17%)

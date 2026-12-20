@@ -1,0 +1,43 @@
+$ real=$(dirname "$(cd node_modules && pwd -P)"); [ -e packages/entry/node_modules ] || ln -s "$real/packages/entry/node_modules" packages/entry/node_modules; (cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/upgrade.test.ts
+mutate changelog-lang-postcondition
+files packages/entry/src/upgrade-notice.ts
+planted 20 of 322 possible edits (sampled, seed 1, at most 20).
+killed    16. The check failed on a planted defect.
+survived  4. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     16 of 20 caught of the defects that ran, 80%.
+
+survivors. Each is a defect the check did not notice.
+  packages/entry/src/upgrade-notice.ts:26  word: "info" becomes "Fixed"
+  packages/entry/src/upgrade-notice.ts:26  word: "error" becomes "warning"
+  packages/entry/src/upgrade-notice.ts:56  number: 0 becomes 1
+  packages/entry/src/upgrade-notice.ts:250  number: 0 becomes 1
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  packages/entry/src/upgrade-notice.ts:26  word: "info" becomes "Fixed"
+  survived  packages/entry/src/upgrade-notice.ts:26  word: "error" becomes "warning"
+  killed    packages/entry/src/upgrade-notice.ts:40  word: "ptc-upgrade" becomes "Changed". exit 1
+  killed    packages/entry/src/upgrade-notice.ts:54  word: "string" becomes "Changed". exit 1
+  killed    packages/entry/src/upgrade-notice.ts:56  arithmetic: * becomes /. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:56  arithmetic: * becomes /. exit 1
+  survived  packages/entry/src/upgrade-notice.ts:56  number: 0 becomes 1
+  killed    packages/entry/src/upgrade-notice.ts:85  operand: delete current.length > 0 &&. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:117  compare: === becomes !==. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:138  operand: delete && previousNumber > current. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:138  compare: !== becomes ===. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:171  compare: !== becomes ===. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:171  logic: || becomes &&. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:176  operand: delete || !has(env.version). exit 1
+  killed    packages/entry/src/upgrade-notice.ts:179  word: "zh" becomes "Fixed". exit 1
+  killed    packages/entry/src/upgrade-notice.ts:190  condition: ctx.mode === "tui" && typeof ui?.setWidget === "function" becomes true. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:190  condition: ctx.mode === "tui" && typeof ui?.setWidget === "function" becomes false. exit 1
+  survived  packages/entry/src/upgrade-notice.ts:250  number: 0 becomes 1
+  killed    packages/entry/src/upgrade-notice.ts:265  number: 0 becomes 1. exit 1
+  killed    packages/entry/src/upgrade-notice.ts:274  compare: !== becomes ===. exit 1
