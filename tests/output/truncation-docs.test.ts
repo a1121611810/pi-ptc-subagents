@@ -1,6 +1,6 @@
 // 截断上限的文档一致性：模型面工具描述、路由文档、Kimi SKILL 里的默认上限必须与代码常量一致。
 // 数字不靠人抄——改了默认值而文档没跟，这条红。
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
@@ -59,6 +59,19 @@ it("截断文档·用户级配置层的两个键名与口径一致", () => {
   expect(read("packages/routes/docs/kimi-ptc/SKILL.md")).not.toContain("This face has one switch");
   expect(read("packages/routes/docs/routes/run-one-program.md")).toContain("显式参数 > 环境变量 >");
   expect(read("docs/adr/0030-truncation-cap-16kb.md")).toContain("显式参数 > 环境变量");
+});
+
+it("截断文档·Kimi 发布产物与源文档逐字节一致", () => {
+  const sourceRel = "packages/routes/docs/kimi-ptc/SKILL.md";
+  const artifactRel = "release/kimi/skills/ptc/SKILL.md";
+  const artifactPath = join(repoRoot, artifactRel);
+  expect(existsSync(artifactPath), artifactRel + " 不存在：跑 pnpm build:kimi 重新装配").toBe(true);
+  const source = readFileSync(join(repoRoot, sourceRel));
+  const artifact = readFileSync(artifactPath);
+  expect(
+    artifact.equals(source),
+    artifactRel + " 与 " + sourceRel + " 不一致：跑 pnpm build:kimi 重新装配",
+  ).toBe(true);
 });
 
 it("截断文档·任务面文档的尾部窗口与代码常量一致", () => {
