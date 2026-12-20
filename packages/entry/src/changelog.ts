@@ -107,8 +107,9 @@ export function localizeChangelogMarkdown(
 }
 
 /**
- * 读中文 changelog 的缓存工厂。读盘失败时降级留英文，但不把失败写进缓存——
- * 文件晚一点就位或权限临时不对时，下一次调用要能重试；缓存的只是成功的结果。
+ * 读中文 changelog 的缓存工厂。读盘失败或读到空正文时降级留英文，但都不写缓存——
+ * 文件晚一点就位、权限临时不对、或文件当时还是空的时候，下一次调用要能重试；
+ * 缓存的只是「真读到了内容」的成功结果。
  */
 export function makeZhReader(read: () => string): () => Map<string, string> {
   let cache: Map<string, string> | undefined;
@@ -120,7 +121,13 @@ export function makeZhReader(read: () => string): () => Map<string, string> {
     } catch {
       return new Map();
     }
-    cache = parseZhSections(text);
+    // 读到的东西里没有一段带正文（空文件、纯空白、解析不出任何版本段）⇒ 不算「读成功」，
+    // 不写缓存：这种空表一旦被缓存住，文件随后恢复也读不到（中文面板永远回不来）。
+    // 本次回退英文，下一次调用重新读。
+    const sections = parseZhSections(text);
+    const usable = [...sections.values()].some((body) => body.trim() !== "");
+    if (!usable) return new Map();
+    cache = sections;
     return cache;
   };
 }

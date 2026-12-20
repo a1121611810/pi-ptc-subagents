@@ -148,6 +148,23 @@ it("缓存：读成功才缓存，读失败返回空表且下次能重试", () =
   expect(calls, "成功的结果进缓存，不再读盘").toBe(2);
 });
 
+it("缓存：读到空正文不算成功，不写缓存，下次能重试", () => {
+  let calls = 0;
+  let empty = true;
+  const reader = makeZhReader(() => {
+    calls++;
+    // 第一次读到 0 字节/纯空白：返回空表，但不许写缓存
+    if (empty) return "   \n\t ";
+    return ZH_TEXT;
+  });
+  expect(reader().size, "空正文回退空表（留英文）").toBe(0);
+  empty = false;
+  expect(reader().get("7.15.1"), "文件恢复后下一次要能读到").toContain("### 修复");
+  expect(calls, "空正文那次没被缓存住 ⇒ 读了两次").toBe(2);
+  reader();
+  expect(calls, "成功的结果进缓存，不再读盘").toBe(2);
+});
+
 it("找不到包根时抛错且不缓存空表（包根恢复后下一次能重试）", () => {
   // 找不到包根 ⇒ 抛错；返回空串会被 makeZhReader 当成「读成功」缓存成空表，之后不再重试
   expect(() => readOwnZhChangelog("file:///nonexistent/pkg/dist/index.js")).toThrow();

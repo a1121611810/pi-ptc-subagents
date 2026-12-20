@@ -243,6 +243,21 @@ export default {
           kills: "缓存：读成功才缓存",
         },
         {
+          id: "changelog-lang.empty-read-cached",
+          file: "packages/entry/src/changelog.ts",
+          from:
+            "    const sections = parseZhSections(text);" +
+            String.fromCharCode(10) +
+            '    const usable = [...sections.values()].some((body) => body.trim() !== "");' +
+            String.fromCharCode(10) +
+            "    if (!usable) return new Map();",
+          to: "    const sections = parseZhSections(text);",
+          why:
+            "空正文/无版本段也当「读成功」写进缓存 ⇒ 中文文件当时是空的（0 字节或纯空白）" +
+            "就永远读不到（和「读盘失败也写缓存」同一个洞）",
+          kills: "读到空正文不算成功",
+        },
+        {
           id: "changelog-lang.missing-package-root-returns-empty",
           file: "packages/entry/src/changelog.ts",
           from:
