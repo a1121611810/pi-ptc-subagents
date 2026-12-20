@@ -4,6 +4,21 @@
 export default {
   capabilities: [
     {
+      id: "kimi-truncation-config",
+      face: "kimi",
+      probe: "tests/kimi/truncation-config.test.ts",
+      mutants: [
+        {
+          id: "kimi-truncation-config.ptc-json-not-read",
+          file: "packages/kimi-mcp/src/server.ts",
+          from: "  const truncation = resolveTruncationLimits({}, process.env, readTruncationConfig());",
+          to: "  const truncation = resolveTruncationLimits();",
+          why: "Kimi 面不读 ~/.kimi-code/ptc.json ⇒ 用户配的截断上限不生效",
+          kills: "ptc.json 的 truncationMaxBytes 生效",
+        },
+      ],
+    },
+    {
       id: "route.prose-single-source",
       face: "kimi",
       probe: "tests/kimi/prose.test.ts",

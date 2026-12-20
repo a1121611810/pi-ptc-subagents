@@ -3,6 +3,21 @@
 export default {
   capabilities: [
     {
+      id: "pi-truncation-config",
+      face: "pi",
+      probe: "tests/pi/truncation-config.test.ts",
+      mutants: [
+        {
+          id: "pi-truncation-config.ptc-json-not-read",
+          file: "packages/entry/src/index.ts",
+          from: "      readTruncationConfig(getAgentDir()),",
+          to: "      {},",
+          why: "pi 面不读 ~/.pi/agent/ptc.json ⇒ 用户配的截断上限不生效",
+          kills: "ptc.json 的两个键生效",
+        },
+      ],
+    },
+    {
       id: "task-list",
       face: "pi",
       probe: "tests/pi/task.test.ts",
@@ -27,7 +42,7 @@ export default {
           file: "packages/task/src/output.ts",
           from:
             "    // 正文进上下文；超上限时截断尾注自带全文路径（pi 的截断契约）\n" +
-            "    return { text: applyAdr0015Truncation(answer).text };",
+            "    return { text: applyAdr0015Truncation(answer, limits).text };",
           to:
             "    // 正文进上下文；超上限时截断尾注自带全文路径（pi 的截断契约）\n" +
             "    return { text: answer };",

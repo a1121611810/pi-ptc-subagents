@@ -76,3 +76,20 @@ ts	id	event	commit	hash	note	result
 2026-12-20T10:58:44Z	waived-release-kimi-server-js	waive	874e182		由 pnpm build:kimi 生成的发布产物，源在 packages/ 下	waived
 2026-12-20T10:58:44Z	waived-scripts-check-registry-mjs	waive	874e182		登记表自检脚本：只调 tests/registry.mjs 的 problemsFor 并打印，已进 pnpm test	waived
 2026-12-20T10:58:44Z	waived-scripts-token-truncation-sweep-mjs	waive	874e182		只读量具与报告；截断模拟与产品逐字对拍（truncation-sweep.test.ts），截断契约由 truncation-* 性质行覆盖	waived
+2026-12-20T11:16:52Z	truncation-state	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:53Z	truncation-transition	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:53Z	truncation-precondition	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:54Z	truncation-postcondition	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:55Z	truncation-invariant	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:55Z	truncation-liveness-sweep	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.1 s	holds
+2026-12-20T11:16:58Z	truncation-state	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-transition	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-precondition	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-postcondition	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-invariant	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:59Z	truncation-liveness-sweep	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:17:11Z	waived-packages-entry-src-index-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-entry-src-ptc-tools-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-entry-src-task-binding-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-kimi-mcp-src-server-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-output-src-result-text-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived

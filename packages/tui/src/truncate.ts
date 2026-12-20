@@ -68,19 +68,47 @@ function positiveInt(value: unknown): number | undefined {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
-/** 生效上限：显式参数 > 环境变量 > 默认值；非法值忽略并逐级退回。 */
+// ptc.json 层只认 number：JSON 里的字符串是非法值（环境变量层才是字符串口径）
+function positiveJsonInt(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
+/** 用户级配置层（ptc.json 的两个键）——值类型未知，校验交给 positiveJsonInt */
+export interface TruncationConfig {
+  truncationMaxBytes?: unknown;
+  truncationMaxLines?: unknown;
+}
+
+/** ptc.json 文本 → 截断配置层；坏 JSON / 非对象 → 空配置（不抛，缺省继续） */
+export function parseTruncationConfig(raw: string): TruncationConfig {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") return {};
+    return {
+      truncationMaxBytes: parsed.truncationMaxBytes,
+      truncationMaxLines: parsed.truncationMaxLines,
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** 生效上限：显式参数 > 环境变量 > ptc.json > 默认值；非法值忽略并逐级退回。 */
 export function resolveTruncationLimits(
   options: TruncationOptions = {},
   env: Record<string, string | undefined> = process.env,
+  config: TruncationConfig = {},
 ): TruncationLimits {
   return {
     maxBytes:
       positiveInt(options.maxBytes) ??
       positiveInt(env[TRUNCATION_MAX_BYTES_ENV]) ??
+      positiveJsonInt(config.truncationMaxBytes) ??
       DEFAULT_TRUNCATION_MAX_BYTES,
     maxLines:
       positiveInt(options.maxLines) ??
       positiveInt(env[TRUNCATION_MAX_LINES_ENV]) ??
+      positiveJsonInt(config.truncationMaxLines) ??
       DEFAULT_TRUNCATION_MAX_LINES,
   };
 }

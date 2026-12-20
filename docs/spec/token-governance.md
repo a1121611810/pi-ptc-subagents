@@ -81,8 +81,9 @@ node scripts/token-truncation-sweep.mjs --json     # 机器可读
 
 ## 实现形状
 
-- `packages/tui/src/truncate.ts`：`applyAdr0015Truncation(text, { maxBytes?, maxLines? })`；优先级「显式参数 > 环境变量 > 默认值」，非法值忽略并逐级退回。默认 `DEFAULT_TRUNCATION_MAX_BYTES = 16 * 1024`、`DEFAULT_TRUNCATION_MAX_LINES = 2000`；头窗 1/4、尾窗 3/4 跟着 `maxLines` 走。
+- `packages/tui/src/truncate.ts`：`applyAdr0015Truncation(text, { maxBytes?, maxLines? })`；优先级「显式参数 > 环境变量 > 用户级 ptc.json > 默认值」，非法值忽略并逐级退回。默认 `DEFAULT_TRUNCATION_MAX_BYTES = 16 * 1024`、`DEFAULT_TRUNCATION_MAX_LINES = 2000`；头窗 1/4、尾窗 3/4 跟着 `maxLines` 走。
 - 一键恢复：`PI_PTC_TRUNCATION_MAX_BYTES=51200`（行数不变，仍 2000）。`PI_PTC_TRUNCATION_MAX_LINES` 可单独调行预算。
+- 用户级配置层：`ptc.json` 的两个平铺键 `truncationMaxBytes` / `truncationMaxLines`（pi 面 `~/.pi/agent/ptc.json`，Kimi 面 `~/.kimi-code/ptc.json`），两个键各自独立、只认 JSON number；解析与优先级与上面同源（同一个 `resolveTruncationLimits`），启动时解析一次，改完重启生效。
 - `packages/task/src/output.ts`：`TASK_OUTPUT_TAIL_BYTES = 50 * 1024` 独立于进上下文的上限；把上限降到 16KB 不会顺带把事件流尾部读窗口也缩到 16KB。
 - 模型面散文（`packages/routes/src/registry.ts`、`packages/routes/docs/`）写「默认 16KB」并给出环境变量名；`tests/output/truncation-docs.test.ts` 把文档里的数与代码常量对拍。
 - 50KB 行为逐字节恢复：`tests/output/display.test.ts` 用 120B/行 × 2001 行断言头 125 / 尾 187 与旧 ADR-0027 的收缩结果一致。

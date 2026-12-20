@@ -24,7 +24,9 @@ ADR-0027 把 50KB / 2000 行当作 pi 的截断契约值，一个数不动。但
 
 **1. 默认字节上限改为 16KB，行上限保持 2000。** `DEFAULT_TRUNCATION_MAX_BYTES = 16 * 1024`。头窗 1/4、尾窗 3/4 的行预算比例与 ADR-0027 相同，只是随可配置的 `maxLines` 计算。
 
-**2. 上限可配置，优先级固定。** `applyAdr0015Truncation(text, { maxBytes?, maxLines? })`：显式参数 > 环境变量（`PI_PTC_TRUNCATION_MAX_BYTES` / `PI_PTC_TRUNCATION_MAX_LINES`）> 默认值。非法值（0、负数、小数、非数字）忽略并逐级退回，不抛异常、不改变截断行为。
+**2. 上限可配置，优先级固定。** `applyAdr0015Truncation(text, { maxBytes?, maxLines? })`：显式参数 > 环境变量（`PI_PTC_TRUNCATION_MAX_BYTES` / `PI_PTC_TRUNCATION_MAX_LINES`）> 用户级配置（`ptc.json` 的 `truncationMaxBytes` / `truncationMaxLines`）> 默认值。非法值（0、负数、小数、非数字）忽略并逐级退回，不抛异常、不改变截断行为。
+
+**2b. 用户级配置层（2026-12-20 追加）。** 两个平铺键 `truncationMaxBytes` / `truncationMaxLines` 写在 `~/.pi/agent/ptc.json`（pi 面）与 `~/.kimi-code/ptc.json`（Kimi 面），两个键各自独立。配置文件层只认 JSON number（正安全整数）；字符串、0、负数、小数一律逐级退回默认（环境变量层仍按字符串口径解析）。解析与优先级只有一份实现（`packages/tui/src/truncate.ts` 的 `parseTruncationConfig` / `resolveTruncationLimits`），两个面共用；启动时解析一次，改完重启生效（与现有 `ptc.json` 开关同款，不做热重载）。
 
 **3. 一键恢复 50KB。** `PI_PTC_TRUNCATION_MAX_BYTES=51200`。恢复后头 500 / 尾 1500、标记行与收缩顺序与 ADR-0027 的实现逐字节一致（120B/行 × 2001 行的形状断言头 125 / 尾 187）。
 

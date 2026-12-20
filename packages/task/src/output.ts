@@ -1,6 +1,6 @@
 import { parseChildStream, type TaskRecord } from "@pi-ptc/dispatch";
 import { renderLongOutputGuidance } from "@pi-ptc/routes";
-import { applyAdr0015Truncation } from "@pi-ptc/tui";
+import { applyAdr0015Truncation, type TruncationOptions } from "@pi-ptc/tui";
 
 export type TaskOutputSource = {
   outputSize(taskId: string): Promise<number | undefined>;
@@ -27,6 +27,7 @@ export type TaskOutputView = {
 export async function readTaskOutput(
   source: TaskOutputSource,
   record: TaskRecord,
+  limits?: TruncationOptions,
 ): Promise<TaskOutputView> {
   const taskId = record.id;
   const outputBytes = await source.outputSize(taskId);
@@ -38,7 +39,7 @@ export async function readTaskOutput(
       const parsed: unknown = JSON.parse(envelopeText);
       const value = (parsed as { value?: unknown }).value;
       const answer = JSON.stringify(value ?? null, null, 2);
-      return { text: applyAdr0015Truncation(answer).text };
+      return { text: applyAdr0015Truncation(answer, limits).text };
     } catch {
       // 信封坏/缺：退回原始尾部 + 引导（与无正文同一路径）
     }
@@ -51,10 +52,10 @@ export async function readTaskOutput(
   }
   if (answer) {
     // 正文进上下文；超上限时截断尾注自带全文路径（pi 的截断契约）
-    return { text: applyAdr0015Truncation(answer).text };
+    return { text: applyAdr0015Truncation(answer, limits).text };
   }
   return {
-    output: applyAdr0015Truncation(tail).text,
+    output: applyAdr0015Truncation(tail, limits).text,
     guidance: renderLongOutputGuidance({
       bytes: outputBytes,
       report: record.report,

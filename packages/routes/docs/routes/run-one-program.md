@@ -13,3 +13,6 @@
 默认 2 分钟超时（可经 timeoutMs 调整）。输出默认超 16KB 或 2000 行按 pi 截断契约保留头尾、
 中间省略，标记行写明省略行范围，全文写在临时文件、路径进标记行。上限可用环境变量调整：
 `PI_PTC_TRUNCATION_MAX_BYTES=51200` 恢复 50KB（同理 `PI_PTC_TRUNCATION_MAX_LINES`）。
+也可写进用户级配置文件（pi 面 `~/.pi/agent/ptc.json`、Kimi 面 `~/.kimi-code/ptc.json`）的两个平铺键：
+`truncationMaxBytes` 与 `truncationMaxLines`——两个键各自独立，优先级是「显式参数 > 环境变量 >
+ptc.json > 默认值」，非法值（0、负数、小数、字符串）退回默认；启动时读一次，改完重启生效。

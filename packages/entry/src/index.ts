@@ -36,7 +36,14 @@ import {
   type ProgressFaceDetails,
   type TaskFaceDetails,
 } from "@pi-ptc/tui/pi";
-import { RENDER_BOUNDS, sanitizeText } from "@pi-ptc/tui";
+import {
+  parseTruncationConfig,
+  resolveTruncationLimits,
+  RENDER_BOUNDS,
+  sanitizeText,
+  type TruncationConfig,
+  type TruncationOptions,
+} from "@pi-ptc/tui";
 import {
   createDeepSeekOcrProvider,
   createDeepSeekProvider,
@@ -184,6 +191,12 @@ export default function piPtcEntry(pi: ExtensionAPI): void {
     // 「别省真跑」模式（noSkimpPtc / noSkimpSub）：默认关；语义 = 提示词里加「跑真的、别用 mock、别跳过慢检查」
     // 会话级覆盖优先于配置文件（/ptc noskimp|noskimp-sub on|off|reset）——谓词形态：装配时的值会被冻住
     const noSkimp = readNoSkimpConfig(getAgentDir());
+    // 截断上限：显式参数 > 环境变量 > ptc.json > 默认值（启动时解析一次，改配置需重启）
+    const truncation = resolveTruncationLimits(
+      {},
+      process.env,
+      readTruncationConfig(getAgentDir()),
+    );
     let noSkimpPtcOverride: boolean | null = null;
     let noSkimpSubOverride: boolean | null = null;
     const noSkimpPtc = (): boolean => noSkimpPtcOverride ?? noSkimp.noSkimpPtc;
@@ -365,7 +378,7 @@ export default function piPtcEntry(pi: ExtensionAPI): void {
         if (def) pi.registerTool(def);
       }
     };
-    registerTaskFace(registerTracked, session, surface);
+    registerTaskFace(registerTracked, session, surface, truncation);
     applyTaskFaceVisibility();
     // 进展更新（Kimi NotifyUser 的 pi 移植）：一次调用 = 一张留在会话滚动历史里的卡片。
     // 直接走 pi.registerTool 不进 withdrawTools 集——它不是 PTC 编排层，/ptc off 后仍可用；开关默认开
@@ -396,7 +409,12 @@ export default function piPtcEntry(pi: ExtensionAPI): void {
     // 早建会得到空表，程序里 tools.* 全是 undefined
     const cwd = process.cwd();
     const getBindings = () =>
-      createBindingTable(pi, session, () => toolContext, { cwd, extCtx: ctx, piVersion });
+      createBindingTable(pi, session, () => toolContext, {
+        cwd,
+        extCtx: ctx,
+        piVersion,
+        truncation,
+      });
     registerPtcTools(
       registerTracked,
       {
@@ -407,6 +425,7 @@ export default function piPtcEntry(pi: ExtensionAPI): void {
         onToolContext: (ctx) => {
           toolContext = ctx;
         },
+        truncation,
       },
       surface,
     );
@@ -527,6 +546,15 @@ function readNoSkimpConfig(agentDir: string): {
     };
   } catch {
     return { noSkimpPtc: false, noSkimpSub: false };
+  }
+}
+
+// 用户级截断上限（~/.pi/agent/ptc.json 的两个键）：文件缺失/坏 JSON/坏值都按缺省处理
+export function readTruncationConfig(agentDir: string): TruncationConfig {
+  try {
+    return parseTruncationConfig(readFileSync(join(agentDir, "ptc.json"), "utf8"));
+  } catch {
+    return {};
   }
 }
 
@@ -688,7 +716,12 @@ function createBindingTable(
   pi: ExtensionAPI,
   session: PtcSession,
   getToolContext: () => ExtensionToolContext | undefined,
-  env: { cwd: string; extCtx: ExtensionContext; piVersion: string | undefined },
+  env: {
+    cwd: string;
+    extCtx: ExtensionContext;
+    piVersion: string | undefined;
+    truncation?: TruncationOptions;
+  },
 ): BindingTable {
   const { cwd, extCtx, piVersion } = env;
   // emitImage 桥：pi 工具结果里的图片块经此上提到运行结果（旧 ADR-0014）
@@ -779,7 +812,7 @@ function createBindingTable(
     return [...records, ...(await session.readArchivedRecords())];
   };
   // 任务产出（程序内）：归约层——孩子的散文正文；wait:false 派发后取不回的正文在这里取回
-  table[TASK_OUTPUT_BINDING_NAME] = createTaskOutputBinding(session);
+  table[TASK_OUTPUT_BINDING_NAME] = createTaskOutputBinding(session, env.truncation);
   return table;
 }
 
@@ -823,6 +856,7 @@ function registerTaskFace(
   registerTool: ExtensionAPI["registerTool"],
   session: PtcSession,
   surface: SurfaceMode,
+  truncation?: TruncationOptions,
 ): void {
   registerTool({
     name: "ptc_task_list",
@@ -887,7 +921,7 @@ function registerTaskFace(
         session.registry.get(args.task_id) ?? (await session.readArchivedRecord(args.task_id));
       if (!record) return textResult<TaskFaceDetails>({ error: `unknown task id ${args.task_id}` });
       // 归约层：孩子的散文答案（报告是摘要，交付物是这段正文）——从事件流现算，不另存
-      const view = await readTaskOutput(session, record);
+      const view = await readTaskOutput(session, record, truncation);
       const details: TaskFaceDetails = {
         kind: "output",
         id: record.id,

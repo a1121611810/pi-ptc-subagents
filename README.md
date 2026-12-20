@@ -164,6 +164,11 @@ Requires Node ≥ 22.19.
 - `whyEnabled` — carry the caller's reason into the child. Default `true`.
 - `webDsSearch` / `searchMaxCalls` — web search in children; off by default, 30 calls per
   child when on (`0` means unlimited).
+- `truncationMaxBytes` / `truncationMaxLines` — the cap on tool results entering the
+  model's context (default 16KB / 2000 lines). Priority is fixed: explicit arguments > environment
+  variables (`PI_PTC_TRUNCATION_MAX_BYTES` / `PI_PTC_TRUNCATION_MAX_LINES`) > these two keys >
+  the defaults. The two keys work independently; an illegal value (0, negative, fractional, string)
+  falls back to the default. Read once at startup — edit the file and restart to take effect.
 - `taskTraceKeep` / `archiveEnabled` / `archiveTtlDays` — task trace retention (decision 29):
   terminal records kept in the hot store (default 500); evicted traces go to a compressed
   archive unless `archiveEnabled: false` (immediate delete); archive lives `archiveTtlDays`
@@ -178,7 +183,9 @@ Requires Node ≥ 22.19.
   not what it promises). In a pi session you can flip either switch without editing the
   file: `/ptc noskimp on|off|reset` and `/ptc noskimp-sub on|off|reset` (`reset` falls back
   to the file value). The pi TUI shows a standing banner while a switch is on. The Kimi
-  edition has `noSkimpPtc` only, in `~/.kimi-code/ptc.json` (no command, no banner).
+  edition has `noSkimpPtc` plus the same two truncation keys
+  (`truncationMaxBytes` / `truncationMaxLines`), in `~/.kimi-code/ptc.json` (no command, no
+  banner).
   Provenance: the wording comes from DeepSeek Harness's `docs/testing.zh.md`
   §带密钥策略 — "不要吝惜真实 API 测试；无密钥测试只能证明底层通路" — i.e. don't skimp on
   _real_ (with-credentials) runs, because mock-level green proves the wiring, not the

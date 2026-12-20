@@ -96,6 +96,37 @@ export default {
       ],
     },
     {
+      id: "truncation-config",
+      face: "output",
+      probe: "tests/output/truncation-config.test.ts",
+      mutants: [
+        {
+          id: "truncation-config.config-bytes-ignored",
+          file: "packages/tui/src/truncate.ts",
+          from: "      positiveJsonInt(config.truncationMaxBytes) ??",
+          to: "      undefined ??",
+          why: "ptc.json 的 truncationMaxBytes 被忽略 ⇒ 用户配的字节上限不生效",
+          kills: "优先级与两个键的独立性",
+        },
+        {
+          id: "truncation-config.config-lines-ignored",
+          file: "packages/tui/src/truncate.ts",
+          from: "      positiveJsonInt(config.truncationMaxLines) ??",
+          to: "      undefined ??",
+          why: "ptc.json 的 truncationMaxLines 被忽略 ⇒ 用户配的行上限不生效",
+          kills: "优先级与两个键的独立性",
+        },
+        {
+          id: "truncation-config.config-string-accepted",
+          file: "packages/tui/src/truncate.ts",
+          from: '  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;',
+          to: "  return positiveInt(value);",
+          why: "配置层开始吃字符串 ⇒ ptc.json 里的字符串被当合法上限（该层只认 number）",
+          kills: "ptc.json 的非法值逐级退回",
+        },
+      ],
+    },
+    {
       id: "text-hygiene",
       face: "output",
       probe: "tests/output/display.test.ts",

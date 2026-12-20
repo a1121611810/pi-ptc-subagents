@@ -43,6 +43,24 @@ it("截断文档·路由文档与 Kimi SKILL 引用的默认值一致", () => {
   }
 });
 
+it("截断文档·用户级配置层的两个键名与口径一致", () => {
+  for (const rel of [
+    "README.md",
+    "packages/routes/docs/routes/run-one-program.md",
+    "packages/routes/docs/kimi-ptc/SKILL.md",
+    "docs/adr/0030-truncation-cap-16kb.md",
+    "docs/spec/token-governance.md",
+  ]) {
+    const text = read(rel);
+    expect(text, rel).toContain("truncationMaxBytes");
+    expect(text, rel).toContain("truncationMaxLines");
+  }
+  // Kimi 面不再是「只有一个开关」；优先级口径两处一致
+  expect(read("packages/routes/docs/kimi-ptc/SKILL.md")).not.toContain("This face has one switch");
+  expect(read("packages/routes/docs/routes/run-one-program.md")).toContain("显式参数 > 环境变量 >");
+  expect(read("docs/adr/0030-truncation-cap-16kb.md")).toContain("显式参数 > 环境变量");
+});
+
 it("截断文档·任务面文档的尾部窗口与代码常量一致", () => {
   const taskDoc = read("packages/routes/docs/routes/manage-a-task.md");
   expect(taskDoc).toContain(`${TASK_OUTPUT_TAIL_BYTES / 1024}KB 窗口`);
