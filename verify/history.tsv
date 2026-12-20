@@ -1,0 +1,39 @@
+ts	id	event	commit	hash	note	result
+2026-12-20T10:03:53Z	truncation-state	add	543e36c	a08ec44d2008a4bd	TruncationResult 三字段（text 字符串、truncated 布尔、fullOutputPath 可选）且生效上限为两个正整数	unchecked
+2026-12-20T10:03:53Z	truncation-transition	add	543e36c	a08ec44d2008a4bd	未超限返回 truncated:false 且不写文件；超限写全文到 pi-ptc-output-*.txt 并返回头尾窗、标记行与 fullOutputPath	unchecked
+2026-12-20T10:03:53Z	truncation-precondition	add	543e36c	a08ec44d2008a4bd	输入必须是字符串；上限非法值按契约退回默认；临时目录可写	unchecked
+2026-12-20T10:03:53Z	truncation-postcondition	add	543e36c	a08ec44d2008a4bd	截断后保留正文不超字节上限；fullOutputPath 文件内容逐字节等于原始输入；标记行写出省略范围与全文路径	unchecked
+2026-12-20T10:03:53Z	truncation-invariant	add	543e36c	a08ec44d2008a4bd	返回值永远是合法 UTF-8；truncated:false 时与输入逐字节相同；同一输入两次截断可见文本一致（路径除外）	unchecked
+2026-12-20T10:03:54Z	truncation-liveness-sweep	add	543e36c	a08ec44d2008a4bd	超过 24h 的 pi-ptc-output-*.txt 在首次截断时被清扫，24h 内与别家前缀的文件保留	unchecked
+2026-12-20T10:03:55Z	truncation-state	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:56Z	truncation-transition	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:57Z	truncation-precondition	run	543e36c	a08ec44d2008a4bd	exit 0, 0.9 s	holds
+2026-12-20T10:03:57Z	truncation-postcondition	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:58Z	truncation-invariant	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:59Z	truncation-liveness-sweep	run	543e36c	a08ec44d2008a4bd	exit 0, 0.7 s	holds
+2026-12-20T10:05:01Z	truncation-state	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-transition	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-precondition	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-postcondition	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-invariant	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 68 of 120
+2026-12-20T10:05:47Z	truncation-liveness-sweep	mutate	543e36c	a08ec44d2008a4bd	killed 23, survived 97, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:06:18Z	truncation-postcondition	mutate	543e36c	a08ec44d2008a4bd	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/truncation-postcondition.txt	killed 2 of 2
+2026-12-20T10:08:53Z	truncation-state	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:54Z	truncation-transition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:55Z	truncation-precondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:56Z	truncation-postcondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:08:57Z	truncation-invariant	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:58Z	truncation-liveness-sweep	run	1904a7d	a08ec44d2008a4bd	exit 0, 0.7 s	holds
+2026-12-20T10:10:18Z	truncation-state	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-transition	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-precondition	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-postcondition	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-invariant	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 87 of 120
+2026-12-20T10:11:04Z	truncation-liveness-sweep	mutate	1904a7d	a08ec44d2008a4bd	killed 23, survived 97, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:15:19Z	truncation-state	mutate	1904a7d	a08ec44d2008a4bd	killed 88 (10 by a timeout), survived 32, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 88 of 120
+2026-12-20T10:15:35Z	truncation-state	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:36Z	truncation-transition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:37Z	truncation-precondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:38Z	truncation-postcondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:39Z	truncation-invariant	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:40Z	truncation-liveness-sweep	run	1904a7d	a08ec44d2008a4bd	exit 0, 0.7 s	holds

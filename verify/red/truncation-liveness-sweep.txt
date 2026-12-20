@@ -1,0 +1,8 @@
+# made by 100x verify mutate
+# command: node verify/sweep-check.mjs
+# defect: packages/tui/src/truncate.ts:21 number: 24 becomes 25
+# exit: 1
+# digest: 52fd733379f8426c
+FAIL  truncation-liveness-sweep. a planted defect made the check fail at packages/tui/src/truncate.ts:21: number: 24 becomes 25 (exit 1)
+FAIL liveness-24h-sweep
+  24.1h 的旧件应被清扫（阈值 24h）

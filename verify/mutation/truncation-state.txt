@@ -1,0 +1,171 @@
+$ node verify/check.mjs
+mutate truncation-state
+files packages/tui/src/truncate.ts
+planted 120 of 170 possible edits (sampled, seed 1, at most 120).
+killed    88 (10 by a timeout). The check failed on a planted defect.
+survived  32. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     88 of 120 caught of the defects that ran, 73.3%. Without the 10 that only ran out of time: 78 of 120, 65%.
+
+survivors. Each is a defect the check did not notice.
+  packages/tui/src/truncate.ts:21  number: 24 becomes 25
+  packages/tui/src/truncate.ts:21  arithmetic: * becomes /
+  packages/tui/src/truncate.ts:34  condition: !name.startsWith(TMP_FILE_PREFIX) becomes true
+  packages/tui/src/truncate.ts:37  condition: Date.now() - statSync(file).mtimeMs > TMP_FILE_TTL_MS becomes false
+  packages/tui/src/truncate.ts:37  compare: > becomes >=
+  packages/tui/src/truncate.ts:37  boolean: true becomes false
+  packages/tui/src/truncate.ts:90  operand: delete cut > 0 &&
+  packages/tui/src/truncate.ts:90  compare: > becomes >=
+  packages/tui/src/truncate.ts:90  number: 0 becomes 1
+  packages/tui/src/truncate.ts:94  operand: delete pos < buf.length &&
+  packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  packages/tui/src/truncate.ts:107  word: "utf8" becomes "pi-ptc-output-"
+  packages/tui/src/truncate.ts:107  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:114  condition: !sweptTmp becomes false
+  packages/tui/src/truncate.ts:117  compare: > becomes >=
+  packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  packages/tui/src/truncate.ts:125  word: "utf8" becomes "pi-ptc-output-"
+  packages/tui/src/truncate.ts:125  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:128  condition: keptTail.length > 1 becomes true
+  packages/tui/src/truncate.ts:128  compare: > becomes >=
+  packages/tui/src/truncate.ts:128  number: 1 becomes 0
+  packages/tui/src/truncate.ts:129  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes becomes false
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  packages/tui/src/truncate.ts:129  compare: <= becomes <
+  packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  packages/tui/src/truncate.ts:132  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:132  word: "utf8" becomes "string"
+  packages/tui/src/truncate.ts:148  condition: keptBuffer.length > maxBytes becomes true
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    packages/tui/src/truncate.ts:10  arithmetic: * becomes /. exit 1
+  killed    packages/tui/src/truncate.ts:10  number: 1024 becomes 1025. exit 1
+  killed    packages/tui/src/truncate.ts:11  number: 2000 becomes 2001. exit 1
+  killed    packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "PI_PTC_TRUNCATION_MAX_LINES". exit 1
+  killed    packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "string". exit 1
+  killed    packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "utf8". exit 1
+  killed    packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "PI_PTC_TRUNCATION_MAX_BYTES". exit 1
+  killed    packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "number". exit 1
+  killed    packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "string". exit 1
+  killed    packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "utf8". exit 1
+  killed    packages/tui/src/truncate.ts:19  arithmetic: / becomes *. exit 1
+  killed    packages/tui/src/truncate.ts:20  arithmetic: - becomes +. exit 1
+  survived  packages/tui/src/truncate.ts:21  number: 24 becomes 25
+  survived  packages/tui/src/truncate.ts:21  arithmetic: * becomes /
+  killed    packages/tui/src/truncate.ts:21  arithmetic: * becomes /. exit 1
+  killed    packages/tui/src/truncate.ts:22  word: "pi-ptc-output-" becomes "PI_PTC_TRUNCATION_MAX_BYTES". exit 1
+  killed    packages/tui/src/truncate.ts:22  word: "pi-ptc-output-" becomes "PI_PTC_TRUNCATION_MAX_LINES". exit 1
+  killed    packages/tui/src/truncate.ts:22  word: "pi-ptc-output-" becomes "string". exit 1
+  killed    packages/tui/src/truncate.ts:26  boolean: true becomes false. timed out after 10 s
+  survived  packages/tui/src/truncate.ts:34  condition: !name.startsWith(TMP_FILE_PREFIX) becomes true
+  killed    packages/tui/src/truncate.ts:37  condition: Date.now() - statSync(file).mtimeMs > TMP_FILE_TTL_MS becomes true. exit 1
+  survived  packages/tui/src/truncate.ts:37  condition: Date.now() - statSync(file).mtimeMs > TMP_FILE_TTL_MS becomes false
+  killed    packages/tui/src/truncate.ts:37  arithmetic: - becomes +. exit 1
+  survived  packages/tui/src/truncate.ts:37  compare: > becomes >=
+  survived  packages/tui/src/truncate.ts:37  boolean: true becomes false
+  killed    packages/tui/src/truncate.ts:61  condition: typeof value === "number" becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:61  compare: === becomes !==. exit 1
+  killed    packages/tui/src/truncate.ts:61  word: "number" becomes "PI_PTC_TRUNCATION_MAX_BYTES". exit 1
+  killed    packages/tui/src/truncate.ts:61  word: "number" becomes "pi-ptc-output-". exit 1
+  killed    packages/tui/src/truncate.ts:61  word: "number" becomes "string". exit 1
+  killed    packages/tui/src/truncate.ts:61  word: "number" becomes "utf8". exit 1
+  killed    packages/tui/src/truncate.ts:62  compare: > becomes >=. exit 1
+  killed    packages/tui/src/truncate.ts:62  number: 0 becomes 1. exit 1
+  killed    packages/tui/src/truncate.ts:64  condition: typeof value !== "string" becomes true. exit 1
+  killed    packages/tui/src/truncate.ts:64  condition: typeof value !== "string" becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:64  compare: !== becomes ===. exit 1
+  killed    packages/tui/src/truncate.ts:64  word: "string" becomes "PI_PTC_TRUNCATION_MAX_BYTES". exit 1
+  killed    packages/tui/src/truncate.ts:64  word: "string" becomes "pi-ptc-output-". exit 1
+  killed    packages/tui/src/truncate.ts:64  word: "string" becomes "number". exit 1
+  killed    packages/tui/src/truncate.ts:64  word: "string" becomes "utf8". exit 1
+  killed    packages/tui/src/truncate.ts:66  condition: !/^\d+$/.test(trimmed) becomes true. exit 1
+  killed    packages/tui/src/truncate.ts:66  condition: !/^\d+$/.test(trimmed) becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:68  compare: > becomes >=. exit 1
+  killed    packages/tui/src/truncate.ts:68  number: 0 becomes 1. exit 1
+  killed    packages/tui/src/truncate.ts:90  condition: cut > 0 && ((buf[cut] ?? 0) & 0xc0) === 0x80 becomes false. exit 1
+  survived  packages/tui/src/truncate.ts:90  operand: delete cut > 0 &&
+  killed    packages/tui/src/truncate.ts:90  operand: delete && ((buf[cut] ?? 0) & 0xc0) === 0x80. exit 1
+  survived  packages/tui/src/truncate.ts:90  compare: > becomes >=
+  killed    packages/tui/src/truncate.ts:90  logic: && becomes ||. exit 1
+  survived  packages/tui/src/truncate.ts:90  number: 0 becomes 1
+  killed    packages/tui/src/truncate.ts:90  compare: === becomes !==. exit 1
+  survived  packages/tui/src/truncate.ts:94  operand: delete pos < buf.length &&
+  killed    packages/tui/src/truncate.ts:94  operand: delete && ((buf[pos] ?? 0) & 0xc0) === 0x80. exit 1
+  killed    packages/tui/src/truncate.ts:94  compare: === becomes !==. exit 1
+  killed    packages/tui/src/truncate.ts:104  arithmetic: / becomes *. exit 1
+  killed    packages/tui/src/truncate.ts:104  number: 4 becomes 5. exit 1
+  killed    packages/tui/src/truncate.ts:105  arithmetic: - becomes +. exit 1
+  survived  packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  survived  packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  survived  packages/tui/src/truncate.ts:107  word: "utf8" becomes "pi-ptc-output-"
+  survived  packages/tui/src/truncate.ts:107  word: "utf8" becomes "number"
+  killed    packages/tui/src/truncate.ts:108  condition: bytes <= maxBytes && lines.length <= maxLines becomes true. exit 1
+  killed    packages/tui/src/truncate.ts:108  operand: delete bytes <= maxBytes &&. exit 1
+  killed    packages/tui/src/truncate.ts:108  operand: delete && lines.length <= maxLines. exit 1
+  killed    packages/tui/src/truncate.ts:108  compare: <= becomes <. exit 1
+  killed    packages/tui/src/truncate.ts:109  boolean: false becomes true. exit 1
+  killed    packages/tui/src/truncate.ts:112  boolean: true becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:113  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES". exit 1
+  killed    packages/tui/src/truncate.ts:113  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES". exit 1
+  killed    packages/tui/src/truncate.ts:113  word: "utf8" becomes "pi-ptc-output-". exit 1
+  killed    packages/tui/src/truncate.ts:114  condition: !sweptTmp becomes true. timed out after 10 s
+  survived  packages/tui/src/truncate.ts:114  condition: !sweptTmp becomes false
+  killed    packages/tui/src/truncate.ts:117  condition: lines.length > maxLines becomes true. exit 1
+  survived  packages/tui/src/truncate.ts:117  compare: > becomes >=
+  killed    packages/tui/src/truncate.ts:119  arithmetic: - becomes +. exit 1
+  killed    packages/tui/src/truncate.ts:124  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") > maxBytes && (keptTail.length > 1 ||... becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:125  operand: delete Buffer.byteLength(joined(keptHead, keptTail), "utf8") > maxBytes &&. exit 1
+  killed    packages/tui/src/truncate.ts:125  operand: delete && (keptTail.length > 1 || keptHead.length > 1). timed out after 10 s
+  survived  packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  survived  packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  survived  packages/tui/src/truncate.ts:125  word: "utf8" becomes "pi-ptc-output-"
+  survived  packages/tui/src/truncate.ts:125  word: "utf8" becomes "number"
+  killed    packages/tui/src/truncate.ts:125  compare: > becomes >=. exit 1
+  killed    packages/tui/src/truncate.ts:126  compare: > becomes >=. timed out after 10 s
+  killed    packages/tui/src/truncate.ts:126  number: 1 becomes 0. timed out after 10 s
+  killed    packages/tui/src/truncate.ts:126  logic: || becomes &&. exit 1
+  killed    packages/tui/src/truncate.ts:126  compare: > becomes >=. timed out after 10 s
+  killed    packages/tui/src/truncate.ts:126  number: 1 becomes 0. timed out after 10 s
+  survived  packages/tui/src/truncate.ts:128  condition: keptTail.length > 1 becomes true
+  killed    packages/tui/src/truncate.ts:128  condition: keptTail.length > 1 becomes false. timed out after 10 s
+  survived  packages/tui/src/truncate.ts:128  compare: > becomes >=
+  survived  packages/tui/src/truncate.ts:128  number: 1 becomes 0
+  killed    packages/tui/src/truncate.ts:128  arithmetic: / becomes *. exit 1
+  killed    packages/tui/src/truncate.ts:129  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes becomes true. exit 1
+  survived  packages/tui/src/truncate.ts:129  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes becomes false
+  survived  packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  survived  packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  survived  packages/tui/src/truncate.ts:129  compare: <= becomes <
+  killed    packages/tui/src/truncate.ts:130  condition: keptHead.length > 1 becomes true. exit 1
+  killed    packages/tui/src/truncate.ts:130  condition: keptHead.length > 1 becomes false. timed out after 10 s
+  killed    packages/tui/src/truncate.ts:130  compare: > becomes >=. exit 1
+  killed    packages/tui/src/truncate.ts:130  number: 1 becomes 0. exit 1
+  killed    packages/tui/src/truncate.ts:130  number: 0 becomes 1. exit 1
+  killed    packages/tui/src/truncate.ts:130  arithmetic: / becomes *. timed out after 10 s
+  survived  packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
+  survived  packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  survived  packages/tui/src/truncate.ts:132  word: "utf8" becomes "number"
+  survived  packages/tui/src/truncate.ts:132  word: "utf8" becomes "string"
+  killed    packages/tui/src/truncate.ts:133  compare: <= becomes <. exit 1
+  killed    packages/tui/src/truncate.ts:134  arithmetic: + becomes -. exit 1
+  killed    packages/tui/src/truncate.ts:135  arithmetic: - becomes +. exit 1
+  killed    packages/tui/src/truncate.ts:139  boolean: true becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:147  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES". exit 1
+  killed    packages/tui/src/truncate.ts:147  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES". exit 1
+  killed    packages/tui/src/truncate.ts:147  word: "utf8" becomes "pi-ptc-output-". exit 1
+  survived  packages/tui/src/truncate.ts:148  condition: keptBuffer.length > maxBytes becomes true
+  killed    packages/tui/src/truncate.ts:148  condition: keptBuffer.length > maxBytes becomes false. exit 1
+  killed    packages/tui/src/truncate.ts:149  arithmetic: / becomes *. exit 1
+  killed    packages/tui/src/truncate.ts:153  arithmetic: - becomes +. exit 1
+  killed    packages/tui/src/truncate.ts:158  boolean: true becomes false. exit 1
