@@ -5,6 +5,21 @@
 格式按 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号按
 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [7.15.2] - 2026-12-21
+
+### 修复
+
+- **任务痕迹淘汰不再在「同一毫秒完成」的任务之间换掉被挤的那条。** 淘汰序原来是
+  `(finishedAt, taskId)`，平局按 taskId 字典序裁决——但容量契约（终态记录只留最近
+  500 条）断言的是**派发序**。两条任务 `finishedAt` 并列时，字典序会挑走「派发序更
+  靠后」的那条去挤，边界差一位：快的 CI 机器（Node 22）上 `trace-capacity` 探针偶发
+  报「最老的第 99 条还在内存」（干净树 + Node 22.23.0 五跑一红；本机够慢、从没撞上）。
+  registry 现在给每条记录记 submit 单调序号，淘汰序改按 `(finishedAt, submission order)`——
+  派发序即淘汰序。重启装载的记录按 readdir 装载序赋序号，进程内仍然确定。
+  「平局确定性」探针同步改为断言提交序（把契约写准，不是放宽）；spec 决策 29 与两份
+  状态 HTML 同步更新。验证：Node 22.23.0 上 `task.test.ts` 连跑 8 次全绿，全量
+  `pnpm test` 399 条在 Node 26 与 Node 22 双双全过，变异门禁 139/139 杀死。
+
 ## [7.15.1] - 2026-11-15
 
 ### 修复

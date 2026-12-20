@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.15.2] - 2026-12-21
+
+### Fixed
+
+- **Task-trace eviction no longer swaps victims between tasks that finish in
+  the same millisecond.** The eviction order was `(finishedAt, taskId)`, with
+  the task id's lexicographic order breaking ties — but the capacity contract
+  (keep the most recent 500 terminal records) is asserted in dispatch order.
+  When two tasks shared a `finishedAt`, the tie-break could pick the
+  later-dispatched one for eviction, shifting the boundary by one: on a fast
+  CI runner (Node 22), the `trace-capacity` probe failed intermittently with
+  "the 99th oldest record is still in memory" (reproduced 1-in-5 on a clean
+  tree at Node 22.23.0; the local machine was slow enough to never hit it).
+  The registry now stamps every record with a monotonic submission sequence
+  and evicts by `(finishedAt, submission order)` — dispatch order is the
+  eviction order. Restored records get their sequence from the readdir load
+  order, which stays deterministic within a process. The tie-break probe was
+  corrected to assert submission order (the contract written precisely, not
+  loosened); the spec decision 29 and both status pages were updated to match.
+  Verified: 8 consecutive `task.test.ts` runs green on Node 22.23.0, full
+  `pnpm test` 399 tests green on both Node 26 and Node 22, mutation gate
+  139/139 killed.
+
 ## [7.15.1] - 2026-11-15
 
 ### Fixed
