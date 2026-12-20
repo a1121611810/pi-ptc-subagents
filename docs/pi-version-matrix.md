@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.7.0，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.8.0，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -468,6 +468,41 @@ pi 1.7.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规
 - **L2 仓内门禁**（1.7.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 17 文件 351 条全过；`test:mutations:full` **110/110 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
 - **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.6.1）/ 新 ceiling（1.7.0）+ PATH 共 **8 腿 fails=0**。
 - 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.7.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.7.0`；`pnpm-lock.yaml` 同步；假 pi 默认 `1.7.0`；live 默认 `SMOKE_VERSIONS=1.7.0`。
+
+## pi 1.8.0 适配（2026-12-21 实测）
+
+pi 1.8.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规程只追 ceiling 1.7.0 的下一个版本 **1.8.0**（1.9.0 / 1.9.1 / 1.10.0 留待后续轮次）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.7.0 vs 1.8.0 的 npm pack 解包 diff）
+
+- 比法同前节：`npm pack` 两版解包到 `/tmp/pi-inspect/`，比 `package.json` 的 `main`/`types`/`exports`、依赖清单、`dist/**/*.d.ts` 清单与 `dist/index.d.ts` 内容 diff、`node <包>/dist/bundle/cli.js --help` 输出 diff。
+- **声明面**：pi-coding-agent 的 `exports` map 只**新增**一条 `@earendil-works/pi-schema`；`main`/`types` 不变。pi-tui 的 `exports`/`main`/`types` 与依赖清单**完全无差异**。
+- **`.d.ts` 清单差异**：pi-coding-agent 增 `dist/core/mcp-config-schema.d.ts`；pi-tui 无增删。
+- **`dist/index.d.ts` 差异（均为新增导出，无既有签名改动）**：
+  - pi-coding-agent：`getShellConfig` 一行多出 `SHELL_COMMAND_ENV_VAR` 与 `type ShellConfig`；扩展类型导出多出 `UsageRecord`。
+  - pi-tui：keys 一组多出 `decodePrintableKey`。
+- **上游 1.8.0 Breaking（三条）**：
+  1. `getShellConfig()` 在 Windows Git Bash 等 `bash.exe` 下返回 `commandTransport: "env"`——命令进 `SHELL_COMMAND_ENV_VAR` 指定的环境变量而不是拼到 `args` 后面。**本仓零影响**：`getShellConfig` / `commandTransport` / `SHELL_COMMAND_ENV_VAR` 在 `packages/` grep 零命中（本仓不 spawn shell from pi 的 shell 配置）。
+  2. `SessionManager.open(path)` 不带 `sessionDir` 时，新会话建到会话 cwd 的默认目录而非被打开文件所在目录；`usesDefaultSessionDir()` 语义改为「是否给了自定义 session 目录」。**本仓零影响**：`SessionManager` / `usesDefaultSessionDir` / `getCustomSessionDir` 在 `packages/` grep 零命中。
+  3. OpenRouter 的 chat-completions 图像 API 从 `openrouter-images` 改名 `openrouter-chat-images`。**本仓零影响**：本仓不写 `models.json` 的 `"api": "openrouter-images"` 条目。
+- **CLI `--help` 差异**：仅解包路径字符串不同，无旗标增删。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.8.0，2026-12-21）
+
+| 探针                                                   | 1.8.0 结果                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMOKE_VERSIONS="1.8.0" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ` 数字 / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                              |
+| `scripts/knobs-smoke.mjs`（PATH 1.8.0）                | **PASS**：timeout 收尸 / projectContext 默认 auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4141、none=3397（省 744）；口径 带上下文 3432 / 不带上下文 3300；usage auto input=141 cacheRead=2048、none input=1184 cacheRead=640          |
+| `scripts/session-model-smoke.mjs`（PATH 1.8.0）        | **PASS**：显式父模型 `magpie/deepseek/deepseek-flash` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 不在本机 `~/.pi/agent/models.json`，本轮以 `SMOKE_MODEL` 改用现有模型（与 2026-12-19 同一环境项） |
+| `scripts/compact-inject-smoke.mjs`（1.8.0 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                                |
+| `scripts/ocr-smoke.mjs`（PATH pi 1.10.0）              | **PASS**：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                                             |
+
+- **L2 仓内门禁**（1.8.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 23 文件 399 条全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **本轮环境插曲（非版本不兼容）**：`test:bench` 与变异门禁的**基线**首跑红，根因是 `pypi.org` 经本机 DNS（`100.100.100.100`，Tailscale）解析 SERVFAIL ⇒ `uv` 拉不到 pytest ⇒ `bench/ab/self-check.mjs` 的参考解没跑成（`docs/stats.md` 缺失）。公共 DNS（8.8.8.8 / 223.5.5.5）可正常解析 pypi.org，npm 与 GitHub 也正常 ⇒ 只影响 uv 的 Python 依赖解析。以 `UV_OFFLINE=1`（走本地 uv 缓存）重跑，两个门禁全绿 ⇒ 判定为环境黄线，不构成 pi 版本回归。
+- **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.7.0）/ 新 ceiling（1.8.0）+ PATH 共 **8 腿 fails=0**；每腿 `RUN=42` / `READ` 数字 / `PAR=2` / `isError` 0。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.8.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.8.0`；`pnpm-lock.yaml` 同步（精确解析到 1.8.0）；假 pi 默认 `1.8.0`；live 默认 `SMOKE_VERSIONS=1.8.0`。
+- **本轮环境插曲（与版本无关）**：全量 smoke 首跑时 0.86.0 / 0.87.1 / 0.99.0 / 1.1.0 / 1.4.0 五腿全 FAIL——`/tmp/ptc-smoke-pi-<ver>` 里那五份 shim 的 `dist/bundle/chunks/` 是空的（npm 装了一半的历史残留），pi 启动即 `ERR_MODULE_NOT_FOUND`。删除这五个目录重装后复跑 **8 腿 fails=0**。
 
 ## Node 运行时（2026-11-04 实测）
 
