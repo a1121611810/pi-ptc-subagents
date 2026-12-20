@@ -412,6 +412,7 @@ describe("task-output", () => {
         registered[def.name] = def;
       },
       registerCommand: () => {},
+      registerMarkdownTransformer: () => {},
       getActiveTools: () => [],
       setActiveTools: () => {},
       getAllTools: () => [],
@@ -559,6 +560,7 @@ describe("task-stop", () => {
         registered[def.name] = def;
       },
       registerCommand: () => {},
+      registerMarkdownTransformer: () => {},
       getActiveTools: () => [],
       setActiveTools: () => {},
       getAllTools: () => [],

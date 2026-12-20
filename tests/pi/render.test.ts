@@ -371,6 +371,7 @@ function createHost(options: { mode?: "tui" | "print"; active?: string[] } = {})
     ) => {
       commands[name] = def.handler;
     },
+    registerMarkdownTransformer: () => {},
     getActiveTools: () => [...(options.active ?? [])],
     setActiveTools: () => {},
     getAllTools: () => [],

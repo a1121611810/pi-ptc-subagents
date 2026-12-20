@@ -37,6 +37,7 @@ export function createFakePi(options: { active?: string[]; all?: string[] } = {}
       registered[def.name] = def;
     },
     registerCommand: () => {},
+    registerMarkdownTransformer: () => {},
     getActiveTools: () => [...fake.active],
     setActiveTools: (names: string[]) => {
       fake.active = [...names];

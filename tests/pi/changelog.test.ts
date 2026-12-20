@@ -1,0 +1,205 @@
+// 更新日志本地化面（pi）：语言判定 · 中文段解析 · 只替换本包段 · 缓存与重试 · transformer 守卫。
+// 探针直接打产物（packages/entry/dist）——仓规：验的是发布物形态。
+import { readFileSync } from "node:fs";
+import { afterEach, expect, it } from "vitest";
+import {
+  OWN_PACKAGE_NAME,
+  changelogTransformer,
+  findPackageRoot,
+  localizeChangelogMarkdown,
+  makeZhReader,
+  parseZhSections,
+  resolveLang,
+} from "../../packages/entry/dist/index.js";
+
+const savedLang = process.env.PI_PTC_LANG;
+afterEach(() => {
+  if (savedLang === undefined) delete process.env.PI_PTC_LANG;
+  else process.env.PI_PTC_LANG = savedLang;
+});
+
+const ZH_TEXT = `# 变更记录
+
+## [7.15.1] - 2026-11-15
+
+### 修复
+
+- **官方 OCR 不再把没识别出来当成功。** 端点有时回 HTTP 200 却一个字都没认出来。
+
+## [7.15.0] - 2026-11-15
+
+### 新增
+
+- **整层测试重建了。** 探针按面分组。
+`;
+
+const EN_MARKDOWN = `# Changelog
+
+## pi-ptc-subagents [7.15.1] - 2026-11-15
+
+### Fixed
+
+- **The official OCR tool no longer reports "nothing was recognised" as a success.**
+  The official endpoint sometimes answers HTTP 200 while recognising no text at all.
+
+## other-package [7.15.1] - 2026-10-01
+
+### Fixed
+
+- **Some other package change.** Nothing to do with us.
+`;
+
+it("语言判定：显式开关最高，其余值忽略", () => {
+  expect(resolveLang({ PI_PTC_LANG: "zh" }, "en-US")).toBe("zh");
+  expect(resolveLang({ PI_PTC_LANG: "ZH-Hans" }, "en-US")).toBe("zh");
+  expect(resolveLang({ PI_PTC_LANG: "en" }, "zh-CN")).toBe("en");
+  // 不认识的显式值当没写 ⇒ 落到后面的判定
+  expect(resolveLang({ PI_PTC_LANG: "fr" }, "zh-CN")).toBe("zh");
+  expect(resolveLang({ PI_PTC_LANG: "  " }, "zh-CN")).toBe("zh");
+});
+
+it("语言判定：LC_ALL > LC_MESSAGES > LANG，空值与 POSIX/C 跳过", () => {
+  expect(resolveLang({ LC_ALL: "zh_CN.UTF-8" }, "en-US")).toBe("zh");
+  expect(resolveLang({ LC_MESSAGES: "zh_TW.UTF-8" }, "en-US")).toBe("zh");
+  expect(resolveLang({ LANG: "zh-HK" }, "en-US")).toBe("zh");
+  // LC_ALL 说了算
+  expect(resolveLang({ LC_ALL: "en_US.UTF-8", LANG: "zh_CN.UTF-8" }, "en-US")).toBe("en");
+  // 空值与 POSIX/C 表示「没意见」，不能盖住后面的
+  expect(resolveLang({ LC_ALL: "", LC_MESSAGES: "C", LANG: "zh_CN.UTF-8" }, "en-US")).toBe("zh");
+  expect(resolveLang({ LANG: "POSIX" }, "en-US")).toBe("en");
+  expect(resolveLang({ LANG: "C.UTF-8" }, "zh-CN")).toBe("zh");
+});
+
+it("语言判定：Intl 抛错不往外抛，回退 en", () => {
+  const original = Intl.DateTimeFormat;
+  try {
+    (Intl as { DateTimeFormat: unknown }).DateTimeFormat = () => {
+      throw new Error("no intl here");
+    };
+    expect(resolveLang({}, undefined)).toBe("en");
+  } finally {
+    (Intl as { DateTimeFormat: unknown }).DateTimeFormat = original;
+  }
+});
+
+it("中文段解析：三种标题形态都认，正文去掉标题行", () => {
+  const map = parseZhSections(ZH_TEXT);
+  expect(map.get("7.15.1")).toContain("### 修复");
+  expect(map.get("7.15.1")).toContain("官方 OCR 不再把没识别出来当成功");
+  expect(map.get("7.15.0")).toContain("### 新增");
+  const forms = parseZhSections(
+    ["## [7.1.0] - x", "## 7.2.0 - y", "## pi-ptc-subagents [7.3.0] - z", "正文"].join("\n"),
+  );
+  expect([...forms.keys()].sort()).toEqual(["7.1.0", "7.2.0", "7.3.0"]);
+});
+
+it("替换只动本包段：保留标题行与日期，其他包段一字不动", () => {
+  const zhMap = parseZhSections(ZH_TEXT);
+  const out = localizeChangelogMarkdown(EN_MARKDOWN, zhMap, "pi-ptc-subagents");
+  // 标题行（包名/版本/日期）逐字保留
+  expect(out.includes("## pi-ptc-subagents [7.15.1] - 2026-11-15")).toBe(true);
+  // 本包正文换成中文
+  expect(out).toContain("官方 OCR 不再把没识别出来当成功");
+  expect(out.includes("The official endpoint sometimes answers HTTP 200")).toBe(false);
+  // 其他包的段原样
+  expect(out.includes("## other-package [7.15.1] - 2026-10-01")).toBe(true);
+  expect(out.includes("**Some other package change.** Nothing to do with us.")).toBe(true);
+});
+
+it("中文缺版本（或正文为空）⇒ 原样留英文", () => {
+  const zhMap = parseZhSections(ZH_TEXT);
+  const missing = localizeChangelogMarkdown(EN_MARKDOWN, zhMap, "pi-ptc-subagents-typo");
+  expect(missing, "本包名不匹配 ⇒ 什么都不改").toBe(EN_MARKDOWN);
+  const empty = new Map([["7.15.1", ""]]);
+  expect(localizeChangelogMarkdown(EN_MARKDOWN, empty, "pi-ptc-subagents")).toBe(EN_MARKDOWN);
+});
+
+it("缓存：读成功才缓存，读失败返回空表且下次能重试", () => {
+  let calls = 0;
+  let fail = true;
+  const reader = makeZhReader(() => {
+    calls++;
+    if (fail) throw new Error("not there yet");
+    return ZH_TEXT;
+  });
+  expect(reader().size, "读失败返回空表").toBe(0);
+  fail = false;
+  expect(reader().get("7.15.1"), "文件恢复后下一次要能读到").toContain("### 修复");
+  expect(calls).toBe(2);
+  reader();
+  expect(calls, "成功的结果进缓存，不再读盘").toBe(2);
+});
+
+it("transformer：非 changelog 面原样返回；英文 locale 逐字节不变", () => {
+  process.env.PI_PTC_LANG = "en";
+  expect(changelogTransformer(EN_MARKDOWN, { messageType: "user" })).toBe(EN_MARKDOWN);
+  expect(changelogTransformer(EN_MARKDOWN, { messageType: "changelog" })).toBe(EN_MARKDOWN);
+  expect(changelogTransformer(EN_MARKDOWN)).toBe(EN_MARKDOWN);
+});
+
+it("transformer：中文 locale 下只换本包段", () => {
+  process.env.PI_PTC_LANG = "zh";
+  const out = changelogTransformer(EN_MARKDOWN, { messageType: "changelog" });
+  expect(out.includes("## pi-ptc-subagents [7.15.1] - 2026-11-15")).toBe(true);
+  expect(out.includes("## other-package [7.15.1] - 2026-10-01")).toBe(true);
+  expect(out.includes("**Some other package change.** Nothing to do with us.")).toBe(true);
+  // 真的换成了仓库里那份中文正文
+  const zh = readFileSync(new URL("../../CHANGELOG.zh-CN.md", import.meta.url), "utf8");
+  expect(out).toContain(parseZhSections(zh).get("7.15.1")!.split("\n")[2]!);
+});
+
+it("一致性检查脚本：坏夹具能报红并点名", async () => {
+  const mod = (await import("../../scripts/changelog-check.mjs")) as {
+    checkChangelogs: (input: {
+      enText: string;
+      zhText: string;
+      pkgVersion: string;
+    }) => { version: string; problem: string }[];
+  };
+  const enText =
+    "# Changelog\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- 用了 `foo` 与 [链接](https://example.com/a)\n";
+  const good = mod.checkChangelogs({
+    enText,
+    zhText:
+      "# 变更记录\n\n## [1.0.0] - 2026-01-01\n\n### 新增\n\n- 用了 `foo` 与 [链接](https://example.com/a)\n",
+    pkgVersion: "1.0.0",
+  });
+  expect(good, "好夹具不许报错").toEqual([]);
+  // 中文缺一段
+  const missing = mod.checkChangelogs({
+    enText,
+    zhText: "# 变更记录\n\n## [0.9.0] - 2025-12-31\n\n### 新增\n\n- 别的\n",
+    pkgVersion: "1.0.0",
+  });
+  expect(missing.some((p) => p.problem === "missing-in-zh")).toBe(true);
+  // 行内代码 token 不一致
+  const token = mod.checkChangelogs({
+    enText,
+    zhText: "# 变更记录\n\n## [1.0.0] - 2026-01-01\n\n### 新增\n\n- 用了 `bar`\n",
+    pkgVersion: "1.0.0",
+  });
+  expect(token.some((p) => p.problem === "missing-in-zh:foo")).toBe(true);
+  // 顶节版本漂移
+  const drift = mod.checkChangelogs({
+    enText,
+    zhText: enText.replace("### Added", "### 新增"),
+    pkgVersion: "9.9.9",
+  });
+  expect(drift.some((p) => p.problem === "package-version-not-a-top-section")).toBe(true);
+  // 链接目标漂移（中文站的链接也算漂移——URL 原样保留）
+  const link = mod.checkChangelogs({
+    enText,
+    zhText: enText.replace("https://example.com/a", "https://example.com/zh/a"),
+  });
+  expect(link.some((p) => p.problem.startsWith("missing-link-in-zh:"))).toBe(true);
+});
+
+it("包名与 package.json 一致；包根在三种形态下都找得到", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  expect(OWN_PACKAGE_NAME, "包名变了但面板前缀没跟上 ⇒ 自己的段永远不会被换").toBe(pkg.name);
+  const root = findPackageRoot();
+  expect(root, "认不出包根 ⇒ 读不到中文更新日志").toBeDefined();
+  expect(
+    readFileSync(new URL("../../CHANGELOG.zh-CN.md", import.meta.url), "utf8").length,
+  ).toBeGreaterThan(0);
+});
