@@ -573,6 +573,8 @@ const pct = (value) => {
   if (Math.abs(percent) < 0.05) return percent < 0 ? "-0.0%" : "0.0%";
   return `${percent.toFixed(1)}%`;
 };
+const pctSmall = (value) => (Math.abs(value) < 0.0005 ? "≈ 0" : pct(value));
+const moneySmall = (value) => (Math.abs(value) < 0.005 ? "≈ $0" : `$${value.toFixed(4)}`);
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)}KB`;
 const CJK =
   /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/;
@@ -624,7 +626,7 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
   const tier16 = report.tiers.find((tier) => tier.limit === 16 * 1024);
   if (tier16) {
     lines.push(
-      `新默认 16KB（原 50KB）：折算 prompt 少 ${pct(tier16.savedPromptShare)}（本仓工具 ${pct(tier16.savedPromptShareOwned)}）、成本上限少 $${tier16.savedCostOwned.toFixed(2)} / 语料总成本 $${c.sessionCost.toFixed(2)}；截断结果仍可按标记路径读回全文`,
+      `新默认 16KB（原 50KB）：折算 prompt 少 ${pct(tier16.savedPromptShare)}（本仓工具 ${pct(tier16.savedPromptShareOwned)}）、成本上限少 本仓工具 $${tier16.savedCostOwned.toFixed(2)}（全部工具 $${tier16.savedCost.toFixed(2)}）/ 语料总成本 $${c.sessionCost.toFixed(2)}；截断结果仍可按标记路径读回全文`,
     );
   }
   const headers = ["上限", "截断/会话", "字符少", "prompt 全部/本仓", "成本(本仓)"];
@@ -633,8 +635,8 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
     tier.limit === 16 * 1024 ? `${kb(tier.limit)}（新默认）` : kb(tier.limit),
     `${num(tier.truncated)} / ${num(tier.sessionsWithTruncation)} 会话`,
     pct(tier.savedCharsShare),
-    `${pct(tier.savedPromptShare)} / ${pct(tier.savedPromptShareOwned)}`,
-    `$${tier.savedCostOwned.toFixed(4)}`,
+    `${pct(tier.savedPromptShare)} / ${pctSmall(tier.savedPromptShareOwned)}`,
+    moneySmall(tier.savedCostOwned),
   ]);
   for (const row of rows) {
     row.forEach((cell, index) => {
@@ -659,16 +661,17 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
     lines.push(
       `  存活加权工具字符：${num(tier.weightedBefore)} → ${num(tier.weightedAfter)}（少 ${num(tier.savedWeightedChars)}，${pct(tier.savedCharsShare)}）`,
     );
+    const ownedDirection = tier.savedTokensOwned < 0 ? "多" : "少";
     lines.push(
-      `  折算 prompt：少 ${num(tier.savedTokens)}（上限 ${pct(tier.savedPromptShare)}）；本仓截断覆盖的工具（ptc_run_code / ptc_workflow / ptc_task_output）少 ${num(tier.savedTokensOwned)}（${pct(tier.savedPromptShareOwned)}）`,
+      `  折算 prompt：少 ${num(tier.savedTokens)}（上限 ${pctSmall(tier.savedPromptShare)}）；本仓截断覆盖的工具（ptc_run_code / ptc_workflow / ptc_task_output）${ownedDirection} ${num(Math.abs(tier.savedTokensOwned))}（${pctSmall(tier.savedPromptShareOwned)}）`,
     );
     lines.push(
-      `  按已计价会话的价格折算：全部工具上限 $${tier.savedCost.toFixed(4)} / 本仓工具 $${tier.savedCostOwned.toFixed(4)}（${num(c.pricedSessions)} 个会话有价格）`,
+      `  按已计价会话的价格折算：全部工具上限 ${moneySmall(tier.savedCost)} / 本仓工具 ${moneySmall(tier.savedCostOwned)}（${num(c.pricedSessions)} 个会话有价格）`,
     );
     const tools = tier.byTool.filter((tool) => tool.truncated > 0 || tool.savedWeightedChars !== 0);
     for (const tool of tools) {
       lines.push(
-        `    · ${tool.name}: 截断 ${num(tool.truncated)} 条 · 加权字符变化 ${num(tool.savedWeightedChars)} · 折合 prompt ${c.prompt > 0 ? pct(tool.savedTokens / c.prompt) : "0.0%"}`,
+        `    · ${tool.name}: 截断 ${num(tool.truncated)} 条 · 加权字符变化 ${num(tool.savedWeightedChars)} · 折合 prompt ${c.prompt > 0 ? pctSmall(tool.savedTokens / c.prompt) : "0.0%"}`,
       );
     }
     lines.push(
@@ -697,7 +700,7 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
     "  全文临时文件与原文逐字节一致（verify/check.mjs 六类性质全过），标记行给出省略字节与全文路径",
   );
   lines.push(
-    `  语料里的截断后回读调用：${num(r.mentions)} 次提到 pi-ptc-output-，其中真实 uuid 路径 ${num(r.realPathHits)} 次、read 工具 ${num(r.readToolHits)} 次（均为开发会话测试字符串）`,
+    `  语料里的截断后回读调用：${num(r.mentions)} 次提到 pi-ptc-output-，其中真实 uuid 路径 ${num(r.realPathHits)} 次、read 工具 ${num(r.readToolHits)} 次${r.realPathHits === 0 && r.readToolHits === 0 ? "（均为开发会话测试字符串）" : ""}`,
   );
   for (const tool of r.byTool) lines.push(`  · ${tool.name}: ${num(tool.count)} 次`);
   lines.push("");

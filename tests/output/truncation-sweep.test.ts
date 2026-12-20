@@ -163,3 +163,42 @@ it("截断量具·终端上色、管道与 NO_COLOR 下降级为纯文本", () =
   expect(colored).toContain("\x1b[1m");
   expect(colored).toContain("\x1b[32m");
 });
+
+it("截断量具·回读行只在没有真实路径时才说开发测试字符串", () => {
+  const realReadback = [
+    JSON.stringify({ type: "session", id: "s2", timestamp: "2026-12-20T00:00:00Z" }),
+    JSON.stringify({
+      message: {
+        role: "assistant",
+        usage: { input: 10, cacheRead: 90 },
+        content: [
+          { type: "toolCall", id: "t1", name: "ptc_run_code", arguments: {} },
+          {
+            type: "toolCall",
+            id: "t2",
+            name: "read",
+            arguments: {
+              path: "/tmp/pi-ptc-output-11111111-2222-3333-4444-555555555555.txt",
+            },
+          },
+        ],
+      },
+    }),
+    JSON.stringify({
+      message: {
+        role: "toolResult",
+        toolCallId: "t1",
+        toolName: "ptc_run_code",
+        content: [{ type: "text", text: "x".repeat(20000) }],
+      },
+    }),
+  ].join("\n");
+  const real = sweepCorpus([parseSession(realReadback)], LIMITS, "/tmp/sessions");
+  expect(real.readbacks.realPathHits).toBe(1);
+  expect(real.readbacks.readToolHits).toBe(1);
+  const realReport = formatReport(real, { color: false });
+  expect(realReport).toContain("真实 uuid 路径 1 次、read 工具 1 次");
+  expect(realReport).not.toContain("均为开发会话测试字符串");
+  const clean = sweepCorpus([parseSession(sessionFixture)], LIMITS, "/tmp/sessions");
+  expect(formatReport(clean, { color: false })).toContain("均为开发会话测试字符串");
+});
