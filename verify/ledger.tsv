@@ -5,3 +5,12 @@ truncation-precondition	precondition	输入必须是字符串；上限非法值�
 truncation-postcondition	postcondition	截断后保留正文不超字节上限；fullOutputPath 文件内容逐字节等于原始输入；标记行写出省略范围与全文路径	packages/tui/src/truncate.ts	6a1efc4b8b22ea2a	node verify/check.mjs	exhaustive	verify/red/truncation-postcondition.txt	holds	2026-12-20T10:38:19Z	347e599	6a1efc4b8b22ea2a
 truncation-invariant	invariant	返回值永远是合法 UTF-8；truncated:false 时与输入逐字节相同；同一输入两次截断可见文本一致（路径除外）	packages/tui/src/truncate.ts	6a1efc4b8b22ea2a	node verify/check.mjs	exhaustive	verify/red/truncation-invariant.txt	holds	2026-12-20T10:38:20Z	347e599	6a1efc4b8b22ea2a
 truncation-liveness-sweep	liveness	超过 24h 的 pi-ptc-output-*.txt 在首次截断时被清扫，24h 内与别家前缀的文件保留	packages/tui/src/truncate.ts	6a1efc4b8b22ea2a	node verify/sweep-check.mjs	sampled	verify/red/truncation-liveness-sweep.txt	holds	2026-12-20T10:38:20Z	347e599	6a1efc4b8b22ea2a
+waived-bench-ab2	waived	主人未跟踪的本地 A/B 台架文件，不属于本分支改动，本分支不碰也不提交	bench/ab2	9a8efac9f4d7e715				waived	2026-12-20T10:58:43Z	874e182	
+waived-packages-routes-src-registry-ts	waived	只改工具描述里的默认截断上限文案，由 tests/output/truncation-docs.test.ts 与源码常量对拍	packages/routes/src/registry.ts	f349acab12e1709f				waived	2026-12-20T10:58:44Z	874e182	
+waived-packages-task-src-index-ts	waived	只导出 TASK_OUTPUT_TAIL_BYTES 与解耦后的调用，由 tests/pi/task.test.ts 断言	packages/task/src/index.ts	7cc9a8da4809a759				waived	2026-12-20T10:58:44Z	874e182	
+waived-packages-task-src-list-tasks-ts	waived	仅跟随 TASK_OUTPUT_TAIL_BYTES 导出的机械改动，无独立逻辑	packages/task/src/list-tasks.ts	1a37f0b09aa09757				waived	2026-12-20T10:58:44Z	874e182	
+waived-packages-task-src-output-ts	waived	TASK_OUTPUT_TAIL_BYTES 常量解耦（50KB），由 tests/pi/task.test.ts 断言	packages/task/src/output.ts	1a011fe6b153be54				waived	2026-12-20T10:58:44Z	874e182	
+waived-packages-tui-src-index-ts	waived	只新增 resolveTruncationLimits 等导出，无逻辑	packages/tui/src/index.ts	b264bd666e214aba				waived	2026-12-20T10:58:44Z	874e182	
+waived-release-kimi-server-js	waived	由 pnpm build:kimi 生成的发布产物，源在 packages/ 下	release/kimi/server.js	9f4fca5d7eed90a1				waived	2026-12-20T10:58:44Z	874e182	
+waived-scripts-check-registry-mjs	waived	登记表自检脚本：只调 tests/registry.mjs 的 problemsFor 并打印，已进 pnpm test	scripts/check-registry.mjs	c468972383d1a064				waived	2026-12-20T10:58:44Z	874e182	
+waived-scripts-token-truncation-sweep-mjs	waived	只读量具与报告；截断模拟与产品逐字对拍（truncation-sweep.test.ts），截断契约由 truncation-* 性质行覆盖	scripts/token-truncation-sweep.mjs	0afecefb1067ace9				waived	2026-12-20T10:58:44Z	874e182	

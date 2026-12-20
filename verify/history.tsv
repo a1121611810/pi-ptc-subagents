@@ -67,3 +67,12 @@ ts	id	event	commit	hash	note	result
 2026-12-20T10:39:00Z	truncation-postcondition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 83 of 120
 2026-12-20T10:39:00Z	truncation-invariant	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 83 of 120
 2026-12-20T10:39:04Z	truncation-liveness-sweep	mutate	347e599	6a1efc4b8b22ea2a	killed 23, survived 97, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:58:43Z	waived-bench-ab2	waive	874e182		主人未跟踪的本地 A/B 台架文件，不属于本分支改动，本分支不碰也不提交	waived
+2026-12-20T10:58:44Z	waived-packages-routes-src-registry-ts	waive	874e182		只改工具描述里的默认截断上限文案，由 tests/output/truncation-docs.test.ts 与源码常量对拍	waived
+2026-12-20T10:58:44Z	waived-packages-task-src-index-ts	waive	874e182		只导出 TASK_OUTPUT_TAIL_BYTES 与解耦后的调用，由 tests/pi/task.test.ts 断言	waived
+2026-12-20T10:58:44Z	waived-packages-task-src-list-tasks-ts	waive	874e182		仅跟随 TASK_OUTPUT_TAIL_BYTES 导出的机械改动，无独立逻辑	waived
+2026-12-20T10:58:44Z	waived-packages-task-src-output-ts	waive	874e182		TASK_OUTPUT_TAIL_BYTES 常量解耦（50KB），由 tests/pi/task.test.ts 断言	waived
+2026-12-20T10:58:44Z	waived-packages-tui-src-index-ts	waive	874e182		只新增 resolveTruncationLimits 等导出，无逻辑	waived
+2026-12-20T10:58:44Z	waived-release-kimi-server-js	waive	874e182		由 pnpm build:kimi 生成的发布产物，源在 packages/ 下	waived
+2026-12-20T10:58:44Z	waived-scripts-check-registry-mjs	waive	874e182		登记表自检脚本：只调 tests/registry.mjs 的 problemsFor 并打印，已进 pnpm test	waived
+2026-12-20T10:58:44Z	waived-scripts-token-truncation-sweep-mjs	waive	874e182		只读量具与报告；截断模拟与产品逐字对拍（truncation-sweep.test.ts），截断契约由 truncation-* 性质行覆盖	waived
