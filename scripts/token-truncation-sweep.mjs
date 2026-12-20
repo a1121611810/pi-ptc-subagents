@@ -546,8 +546,11 @@ function parseArgs(argv) {
   const options = { sessions: null, json: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--sessions") options.sessions = argv[++i];
-    else if (arg === "--json") options.json = true;
+    if (arg === "--sessions") {
+      const value = argv[++i];
+      if (!value) throw new Error("--sessions 后面缺少目录路径");
+      options.sessions = value;
+    } else if (arg === "--json") options.json = true;
     else if (arg === "--help" || arg === "-h") options.help = true;
     else throw new Error(`不认识的参数：${arg}`);
   }
@@ -555,8 +558,19 @@ function parseArgs(argv) {
 }
 
 const num = (value) => Math.round(value).toLocaleString("en-US");
-const pct = (value) => `${(value * 100).toFixed(1)}%`;
+const pct = (value) => {
+  const rounded = Math.abs(value * 100) < 0.05 ? 0 : value * 100;
+  return `${rounded.toFixed(1)}%`;
+};
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)}KB`;
+const CJK =
+  /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/;
+const displayWidth = (text) => {
+  let width = 0;
+  for (const char of text) width += CJK.test(char) ? 2 : 1;
+  return width;
+};
+const padDisplay = (text, width) => text + " ".repeat(Math.max(0, width - displayWidth(text)));
 
 function formatReport(report) {
   const lines = [];
@@ -569,6 +583,42 @@ function formatReport(report) {
   lines.push(
     `底座 ${num(c.base)} · 增长 ${num(c.growth)}（${pct(c.growth / c.prompt)}）· 成本 $${c.sessionCost.toFixed(2)}`,
   );
+  lines.push("");
+  lines.push("── 三档对比一览 ──");
+  const headers = [
+    "上限",
+    "截断结果",
+    "涉及会话",
+    "加权字符少",
+    "折算 prompt(全部)",
+    "本仓 prompt 少",
+    "成本上限(本仓)",
+  ];
+  const widths = headers.map((header) => displayWidth(header));
+  const rows = report.tiers.map((tier) => [
+    kb(tier.limit),
+    `${num(tier.truncated)}（${pct(c.results > 0 ? tier.truncated / c.results : 0)}）`,
+    `${num(tier.sessionsWithTruncation)}（${pct(c.sessions > 0 ? tier.sessionsWithTruncation / c.sessions : 0)}）`,
+    pct(tier.savedCharsShare),
+    pct(tier.savedPromptShare),
+    pct(tier.savedPromptShareOwned),
+    `$${tier.savedCostOwned.toFixed(4)}`,
+  ]);
+  for (const row of rows) {
+    row.forEach((cell, index) => {
+      widths[index] = Math.max(widths[index], displayWidth(cell));
+    });
+  }
+  lines.push(headers.map((header, index) => padDisplay(header, widths[index])).join("  "));
+  lines.push(widths.map((width) => "─".repeat(width)).join("  "));
+  for (const row of rows) {
+    lines.push(
+      row
+        .map((cell, index) => padDisplay(cell, widths[index]))
+        .join("  ")
+        .trimEnd(),
+    );
+  }
   lines.push("");
   for (const tier of report.tiers) {
     lines.push(`── ${kb(tier.limit)} 上限 ──`);
@@ -619,17 +669,51 @@ function formatReport(report) {
 }
 
 function main() {
-  const options = parseArgs(process.argv.slice(2));
-  if (options.help) {
-    console.log("用法：node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json]");
-    return;
+  try {
+    const options = parseArgs(process.argv.slice(2));
+    if (options.help) {
+      console.log(`用法：node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json]
+
+在同一份本机 pi 会话语料上模拟 8KB / 16KB / 50KB 三档截断上限，
+输出被截断结果数、存活加权工具字符、折算 prompt 上限与成本上限。
+
+选项：
+  --sessions <dir>  会话目录（默认 ~/.pi/agent/sessions）
+  --json            输出机器可读 JSON
+  --help, -h        显示这段帮助
+
+示例：
+  node scripts/token-truncation-sweep.mjs
+  node scripts/token-truncation-sweep.mjs --json > sweep.json
+
+退出码：0 成功；2 参数或语料目录不可用。`);
+      return;
+    }
+    dir = options.sessions ?? join(homedir(), ".pi/agent/sessions");
+    try {
+      readdirSync(dir);
+    } catch {
+      console.error(`错误：读不到语料目录：${dir}`);
+      console.error("提示：用 --sessions <dir> 指向含 *.jsonl 的 pi 会话目录。");
+      process.exitCode = 2;
+      return;
+    }
+    const { docs, skipped } = loadSessions(dir);
+    if (docs.length === 0) {
+      console.error(`错误：语料目录里没有 .jsonl 会话文件：${dir}`);
+      console.error("提示：确认 --sessions 指向 pi 的 sessions 目录（含子目录也算）。");
+      process.exitCode = 2;
+      return;
+    }
+    const report = sweepCorpus(docs, LIMITS, dir);
+    report.meta.skipped = skipped;
+    if (options.json) console.log(JSON.stringify(report, null, 2));
+    else console.log(formatReport(report));
+  } catch (error) {
+    console.error(`错误：${error instanceof Error ? error.message : String(error)}`);
+    console.error("提示：运行 node scripts/token-truncation-sweep.mjs --help 查看用法。");
+    process.exitCode = 2;
   }
-  dir = options.sessions ?? join(homedir(), ".pi/agent/sessions");
-  const { docs, skipped } = loadSessions(dir);
-  const report = sweepCorpus(docs, LIMITS, dir);
-  report.meta.skipped = skipped;
-  if (options.json) console.log(JSON.stringify(report, null, 2));
-  else console.log(formatReport(report));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();
