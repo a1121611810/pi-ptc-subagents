@@ -166,6 +166,38 @@ it("transformer：中文 locale 下只换本包段", () => {
   expect(out).toContain(parseZhSections(zh).get("7.15.1")!.split("\n")[2]!);
 });
 
+it("entry 接线：transformer 挂到 changelog 面，其它面原样", async () => {
+  const { default: entryDefault } = await import("../../packages/entry/dist/index.js");
+  // 旧 pi 忽略 options ⇒ 回调自己看 messageType；这里钉住「挂上了」与「只挂 changelog 面」。
+  const calls: Array<{
+    transformer: (markdown: string, ctx?: { messageType?: string }) => string;
+    options: unknown;
+  }> = [];
+  const noop = (): void => {};
+  const fakePi = {
+    on: noop,
+    registerTool: noop,
+    registerCommand: noop,
+    registerMarkdownTransformer: (
+      transformer: (markdown: string, ctx?: { messageType?: string }) => string,
+      options: unknown,
+    ) => calls.push({ transformer, options }),
+    getActiveTools: () => [],
+    setActiveTools: noop,
+    getAllTools: () => [],
+    sendMessage: noop,
+  };
+  entryDefault(fakePi as never);
+  expect(calls.length, "entry 没把 transformer 挂到 pi").toBe(1);
+  expect(calls[0]!.options, "只该挂 changelog 面").toEqual({ messageTypes: ["changelog"] });
+  process.env.PI_PTC_LANG = "zh";
+  const transform = calls[0]!.transformer;
+  expect(transform(EN_MARKDOWN, { messageType: "changelog" })).toContain(
+    "官方 DeepSeek OCR 工具不再把",
+  );
+  expect(transform(EN_MARKDOWN, { messageType: "user" }), "别的面原样").toBe(EN_MARKDOWN);
+});
+
 it("一致性检查脚本：坏夹具能报红并点名", async () => {
   const mod = (await import("../../scripts/changelog-check.mjs")) as {
     checkChangelogs: (input: {

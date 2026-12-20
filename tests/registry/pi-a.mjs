@@ -270,6 +270,16 @@ export default {
           why: "transformer 不换中文正文 ⇒ 中文用户看到的还是英文更新日志",
           kills: "中文 locale 下只换本包段",
         },
+        {
+          id: "changelog-lang.entry-not-registered",
+          file: "packages/entry/src/index.ts",
+          from:
+            '  pi.registerMarkdownTransformer(changelogTransformer, { messageTypes: ["changelog"] });' +
+            String.fromCharCode(10),
+          to: "",
+          why: "entry 不让 pi 挂 transformer ⇒ 真机更新面板永远英文（函数单测仍然全绿）",
+          kills: "entry 接线：transformer 挂到 changelog 面",
+        },
       ],
     },
     {
