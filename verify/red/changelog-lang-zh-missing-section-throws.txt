@@ -1,0 +1,50 @@
+# made by 100x verify mutate
+# command: pnpm exec vitest run --project pi tests/pi/upgrade.test.ts
+# defect: packages/entry/src/upgrade-notice.ts 中文缺版本段时抛错而不是回退英文（中文用户整条提示都没了）
+# expected-red: 中文文件缺当前版本
+# exit: 1
+# digest: fbd2ba09e9df
+# checked_at: 2026-12-20T13:38:54Z
+
+ RUN  v5.1.0 /private/tmp/ptc-redproof
+
+ ❯ |pi| tests/pi/upgrade.test.ts (21 tests | 2 failed) 232ms
+   × 中文 locale：中文文件读不到 ⇒ 整条提示回退英文，不丢提示不抛错 7ms
+   × 中文 locale：中文文件缺当前版本 ⇒ 回退英文 1ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 19 passed (21)
+   Start at  21:38:58
+   Duration  533ms (import 50%, tests 49%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pi| tests/pi/upgrade.test.ts > 中文 locale：中文文件读不到 ⇒ 整条提示回退英文，不丢提示不抛错
+Error: missing zh section
+ ❯ localizeSections packages/entry/src/upgrade-notice.ts:177:15
+ ❯ bn packages/entry/src/upgrade-notice.ts:148:21
+ ❯ tests/pi/upgrade.test.ts:503:3
+    501|   const env = zhEnvironment({ zh: "missing" });
+    502|   const zh = collector();
+    503|   showUpgradeNotice(zh.ctx as never, env);
+       |   ^
+    504|   expect(zh.messages.length, "回退也要给提示").toBe(1);
+    505|   expect(zh.messages[0]!.includes("Updated from 7.4.0.")).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |pi| tests/pi/upgrade.test.ts > 中文 locale：中文文件缺当前版本 ⇒ 回退英文
+Error: missing zh section
+ ❯ localizeSections packages/entry/src/upgrade-notice.ts:177:15
+ ❯ bn packages/entry/src/upgrade-notice.ts:148:21
+ ❯ tests/pi/upgrade.test.ts:514:3
+    512|   const env = zhEnvironment({ zh: "no-version" });
+    513|   const zh = collector();
+    514|   showUpgradeNotice(zh.ctx as never, env);
+       |   ^
+    515|   expect(zh.messages.length).toBe(1);
+    516|   expect(zh.messages[0]!.includes("Updated from 7.4.0.")).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

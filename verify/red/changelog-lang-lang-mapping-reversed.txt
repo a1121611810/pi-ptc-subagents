@@ -1,0 +1,71 @@
+# made by 100x verify mutate
+# command: pnpm exec vitest run --project pi tests/pi/changelog.test.ts
+# defect: packages/entry/src/changelog.ts 语言判定反转：zh 显式开关被当成 en（中文用户看英文、英文用户看中文）
+# expected-red: 语言判定：显式开关最高
+# exit: 1
+# digest: 6a30faea97f1
+# checked_at: 2026-12-20T13:38:54Z
+
+ RUN  v5.1.0 /private/tmp/ptc-redproof
+
+ ❯ |pi| tests/pi/changelog.test.ts (11 tests | 2 failed) 8ms
+   × 语言判定：显式开关最高，其余值忽略 3ms
+   × transformer：中文 locale 下只换本包段 2ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed (11)
+   Start at  21:38:54
+   Duration  309ms (import 94%, tests 3%, transform 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 语言判定：显式开关最高，其余值忽略
+AssertionError: expected 'en' to be 'zh' // Object.is equality
+
+Expected: "zh"
+Received: "en"
+
+ ❯ tests/pi/changelog.test.ts:53:55
+     51|
+     52| it("语言判定：显式开关最高，其余值忽略", () => {
+     53|   expect(resolveLang({ PI_PTC_LANG: "zh" }, "en-US")).toBe("zh");
+       |                                                       ^
+     54|   expect(resolveLang({ PI_PTC_LANG: "ZH-Hans" }, "en-US")).toBe("zh");
+     55|   expect(resolveLang({ PI_PTC_LANG: "en" }, "zh-CN")).toBe("en");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > transformer：中文 locale 下只换本包段
+AssertionError: expected '# Changelog\n\n## pi-ptc-subagents [7…' to contain '- **官方 DeepSeek OCR 工具不再把「什么都没识别出来」当成…'
+
+- Expected
++ Received
+
+- - **官方 DeepSeek OCR 工具不再把「什么都没识别出来」当成成功。** 官方端点有时会回 HTTP 200，
++ # Changelog
++
++ ## pi-ptc-subagents [7.15.1] - 2026-11-15
++
++ ### Fixed
++
++ - **The official OCR tool no longer reports "nothing was recognised" as a success.**
++   The official endpoint sometimes answers HTTP 200 while recognising no text at all.
++
++ ## other-package [7.15.1] - 2026-10-01
++
++ ### Fixed
++
++ - **Some other package change.** Nothing to do with us.
++
+
+ ❯ tests/pi/changelog.test.ts:148:15
+    146|   // 真的换成了仓库里那份中文正文
+    147|   const zh = readFileSync(new URL("../../CHANGELOG.zh-CN.md", import.m…
+    148|   expect(out).toContain(parseZhSections(zh).get("7.15.1")!.split("\n")…
+       |               ^
+    149| });
+    150|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

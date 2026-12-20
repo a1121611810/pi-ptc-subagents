@@ -1,0 +1,33 @@
+# made by 100x verify mutate
+# command: pnpm exec vitest run --project pi tests/pi/changelog.test.ts
+# defect: packages/entry/src/changelog.ts 读盘失败也写进缓存：中文文件晚点就位后永远读不到（降级不可恢复）
+# expected-red: 缓存：读成功才缓存
+# exit: 1
+# digest: 18bb9b6fcffd
+# checked_at: 2026-12-20T13:38:54Z
+
+ RUN  v5.1.0 /private/tmp/ptc-redproof
+
+ ❯ |pi| tests/pi/changelog.test.ts (11 tests | 1 failed) 6ms
+   × 缓存：读成功才缓存，读失败返回空表且下次能重试 2ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  21:38:57
+   Duration  303ms (import 95%, tests 2%, transform 2%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 缓存：读成功才缓存，读失败返回空表且下次能重试
+AssertionError: 文件恢复后下一次要能读到: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ tests/pi/changelog.test.ts:127:50
+    125|   expect(reader().size, "读失败返回空表").toBe(0);
+    126|   fail = false;
+    127|   expect(reader().get("7.15.1"), "文件恢复后下一次要能读到").toContain("### 修复");
+       |                                                  ^
+    128|   expect(calls).toBe(2);
+    129|   reader();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

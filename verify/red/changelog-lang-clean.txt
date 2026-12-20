@@ -1,0 +1,14 @@
+# made by 100x verify mutate
+# command: pnpm exec vitest run --project pi tests/pi/changelog.test.ts tests/pi/upgrade.test.ts
+# defect: 无（干净副本：三处缺陷全部还原后）
+# exit: 0
+# checked_at: 2026-12-20T13:38:54Z
+
+ RUN  v5.1.0 /private/tmp/ptc-redproof
+
+
+ Test Files  2 passed (2)
+      Tests  32 passed (32)
+   Start at  21:38:58
+   Duration  516ms (import 69%, tests 29%, transform 2%)
+
