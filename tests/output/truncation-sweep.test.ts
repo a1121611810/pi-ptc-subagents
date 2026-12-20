@@ -157,6 +157,8 @@ it("截断量具·终端上色、管道与 NO_COLOR 下降级为纯文本", () =
   const plain = formatReport(report, { color: false });
   expect(plain).not.toContain("\x1b[");
   expect(plain).toContain("三档对比一览");
+  expect(plain).toContain("新默认 16KB（原 50KB）");
+  expect(plain).toContain("16KB（新默认）");
   const colored = formatReport(report, { color: true });
   expect(colored).toContain("\x1b[1m");
   expect(colored).toContain("\x1b[32m");

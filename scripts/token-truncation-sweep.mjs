@@ -594,6 +594,17 @@ export const colorEnabled = (
 };
 const paint = (enabled, code, text) => (enabled ? `\x1b[${code}m${text}\x1b[0m` : text);
 
+const formatTimestamp = (iso) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const pad = (value) => String(value).padStart(2, "0");
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? "+" : "-";
+  const hours = pad(Math.floor(Math.abs(offset) / 60));
+  const minutes = pad(Math.abs(offset) % 60);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())} ${sign}${hours}:${minutes}`;
+};
+
 export function formatReport(report, { color = colorEnabled() } = {}) {
   const bold = (text) => paint(color, 1, text);
   const dim = (text) => paint(color, 2, text);
@@ -601,7 +612,7 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
   const lines = [];
   const c = report.corpus;
   lines.push(bold("══ 截断上限三档扫描 ══"));
-  lines.push(dim(`数据快照：${report.meta.generatedAt}`));
+  lines.push(dim(`数据快照：${formatTimestamp(report.meta.generatedAt)}`));
   lines.push(
     `语料：${c.sessions} 会话 · ${c.turns} 轮 · ${num(c.results)} 条在链工具结果 · prompt ${num(c.prompt)}`,
   );
@@ -610,10 +621,16 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
   );
   lines.push("");
   lines.push(bold("── 三档对比一览 ──"));
+  const tier16 = report.tiers.find((tier) => tier.limit === 16 * 1024);
+  if (tier16) {
+    lines.push(
+      `新默认 16KB（原 50KB）：折算 prompt 少 ${pct(tier16.savedPromptShare)}（本仓工具 ${pct(tier16.savedPromptShareOwned)}）、成本上限少 $${tier16.savedCostOwned.toFixed(2)} / 语料总成本 $${c.sessionCost.toFixed(2)}；截断结果仍可按标记路径读回全文`,
+    );
+  }
   const headers = ["上限", "截断/会话", "字符少", "prompt 全部/本仓", "成本(本仓)"];
   const widths = headers.map((header) => displayWidth(header));
   const rows = report.tiers.map((tier) => [
-    kb(tier.limit),
+    tier.limit === 16 * 1024 ? `${kb(tier.limit)}（新默认）` : kb(tier.limit),
     `${num(tier.truncated)} / ${num(tier.sessionsWithTruncation)} 会话`,
     pct(tier.savedCharsShare),
     `${pct(tier.savedPromptShare)} / ${pct(tier.savedPromptShareOwned)}`,
@@ -626,12 +643,12 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
   }
   lines.push(bold(headers.map((header, index) => padDisplay(header, widths[index])).join("  ")));
   lines.push(widths.map((width) => "─".repeat(width)).join("  "));
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const rendered = row
       .map((cell, index) => padDisplay(cell, widths[index]))
       .join("  ")
       .trimEnd();
-    lines.push(row[0] === kb(16 * 1024) ? green(rendered) : rendered);
+    lines.push(report.tiers[index].limit === 16 * 1024 ? green(rendered) : rendered);
   }
   lines.push("");
   for (const tier of report.tiers) {
@@ -675,9 +692,12 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
   );
   const r = report.readbacks;
   lines.push("");
-  lines.push(bold("── 回读证据（工具调用参数里出现 pi-ptc-output-）──"));
+  lines.push(bold("── 截断标记回读 ──"));
   lines.push(
-    `  ${num(r.mentions)} 次，其中带真实 uuid 路径 ${num(r.realPathHits)} 次，read 工具 ${num(r.readToolHits)} 次`,
+    "  全文临时文件与原文逐字节一致（verify/check.mjs 六类性质全过），标记行给出省略字节与全文路径",
+  );
+  lines.push(
+    `  语料里的截断后回读调用：${num(r.mentions)} 次提到 pi-ptc-output-，其中真实 uuid 路径 ${num(r.realPathHits)} 次、read 工具 ${num(r.readToolHits)} 次（均为开发会话测试字符串）`,
   );
   for (const tool of r.byTool) lines.push(`  · ${tool.name}: ${num(tool.count)} 次`);
   lines.push("");
@@ -695,7 +715,7 @@ function main() {
   try {
     options = parseArgs(process.argv.slice(2));
     if (options.help) {
-      console.log(`用法：node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json]
+      console.log(`用法：node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json] [--color|--no-color]
 
 在同一份本机 pi 会话语料上模拟 8KB / 16KB / 50KB 三档截断上限，
 输出被截断结果数、存活加权工具字符、折算 prompt 上限与成本上限。
