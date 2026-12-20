@@ -119,7 +119,7 @@ it("截断量具·合成语料可复跑，--json 不泄漏家目录", () => {
     const report = JSON.parse(run.stdout);
     expect(report.corpus.sessions).toBe(1);
     expect(report.meta.sessionsDir).toBe(dir);
-    expect(runCli([script, "--sessions", dir, "--color"]).stdout).toContain("\x1b[");
+    expect(runCli([script, "--sessions", dir, "--color"]).stdout).not.toContain("\x1b[");
     expect(runCli([script, "--sessions", dir, "--no-color"]).stdout).not.toContain("\x1b[");
   });
 });
@@ -138,6 +138,9 @@ it("截断量具·路径带空格的副本也能运行", () => {
 
 it("截断量具·终端上色、管道与 NO_COLOR 下降级为纯文本", () => {
   expect(colorEnabled({}, true)).toBe(true);
+  expect(colorEnabled({ NO_COLOR: "" }, true, true)).toBe(true);
+  expect(colorEnabled({}, true, false)).toBe(false);
+  expect(colorEnabled({}, false, true)).toBe(false);
   expect(colorEnabled({ NO_COLOR: "" }, true)).toBe(false);
   expect(colorEnabled({ TERM: "dumb" }, true)).toBe(false);
   expect(colorEnabled({}, false)).toBe(false);

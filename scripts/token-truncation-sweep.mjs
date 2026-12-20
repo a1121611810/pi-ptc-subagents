@@ -545,8 +545,7 @@ export function sweepCorpus(docs, limits = LIMITS, sessionDir = "") {
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
 let dir = join(homedir(), ".pi/agent/sessions");
-const errorLine = (text) => {
-  const color = colorEnabled(process.env, Boolean(process.stderr.isTTY));
+const errorLine = (text, color = colorEnabled(process.env, Boolean(process.stderr.isTTY))) => {
   console.error(paint(color, 31, `错误：${text}`));
 };
 
@@ -582,8 +581,16 @@ const displayWidth = (text) => {
   return width;
 };
 const padDisplay = (text, width) => text + " ".repeat(Math.max(0, width - displayWidth(text)));
-export const colorEnabled = (env = process.env, isTTY = Boolean(process.stdout.isTTY)) =>
-  Boolean(isTTY) && !Object.prototype.hasOwnProperty.call(env, "NO_COLOR") && env.TERM !== "dumb";
+export const colorEnabled = (
+  env = process.env,
+  isTTY = Boolean(process.stdout.isTTY),
+  force = null,
+) => {
+  if (!isTTY) return false;
+  if (force === true) return true;
+  if (force === false) return false;
+  return !Object.prototype.hasOwnProperty.call(env, "NO_COLOR") && env.TERM !== "dumb";
+};
 const paint = (enabled, code, text) => (enabled ? `\x1b[${code}m${text}\x1b[0m` : text);
 
 export function formatReport(report, { color = colorEnabled() } = {}) {
@@ -602,23 +609,13 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
   );
   lines.push("");
   lines.push(bold("── 三档对比一览 ──"));
-  const headers = [
-    "上限",
-    "截断结果",
-    "涉及会话",
-    "加权字符少",
-    "折算 prompt(全部)",
-    "本仓 prompt 少",
-    "成本上限(本仓)",
-  ];
+  const headers = ["上限", "截断/会话", "字符少", "prompt 全部/本仓", "成本(本仓)"];
   const widths = headers.map((header) => displayWidth(header));
   const rows = report.tiers.map((tier) => [
     kb(tier.limit),
-    `${num(tier.truncated)}（${pct(c.results > 0 ? tier.truncated / c.results : 0)}）`,
-    `${num(tier.sessionsWithTruncation)}（${pct(c.sessions > 0 ? tier.sessionsWithTruncation / c.sessions : 0)}）`,
+    `${num(tier.truncated)} / ${num(tier.sessionsWithTruncation)} 会话`,
     pct(tier.savedCharsShare),
-    pct(tier.savedPromptShare),
-    pct(tier.savedPromptShareOwned),
+    `${pct(tier.savedPromptShare)} / ${pct(tier.savedPromptShareOwned)}`,
     `$${tier.savedCostOwned.toFixed(4)}`,
   ]);
   for (const row of rows) {
@@ -691,8 +688,11 @@ export function formatReport(report, { color = colorEnabled() } = {}) {
 }
 
 function main() {
+  let options = { sessions: null, json: false, help: false, color: null };
+  const reportError = (text) =>
+    errorLine(text, colorEnabled(process.env, Boolean(process.stderr.isTTY), options.color));
   try {
-    const options = parseArgs(process.argv.slice(2));
+    options = parseArgs(process.argv.slice(2));
     if (options.help) {
       console.log(`用法：node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json]
 
@@ -702,7 +702,7 @@ function main() {
 选项：
   --sessions <dir>  会话目录（默认 ~/.pi/agent/sessions）
   --json            输出机器可读 JSON
-  --color / --no-color  强制上色或纯文本（默认仅终端 TTY 且未设 NO_COLOR 时上色）
+  --color / --no-color  终端 TTY 下强制上色或纯文本；管道里永远是纯文本（默认 TTY 且未设 NO_COLOR 时上色）
   --help, -h        显示这段帮助
 
 示例：
@@ -716,30 +716,35 @@ function main() {
     try {
       readdirSync(dir);
     } catch {
-      errorLine(`读不到语料目录：${dir}`);
+      reportError(`读不到语料目录：${dir}`);
       console.error("提示：用 --sessions <dir> 指向含 *.jsonl 的 pi 会话目录。");
       process.exitCode = 2;
       return;
     }
     const { docs, skipped } = loadSessions(dir);
     if (docs.length === 0) {
-      errorLine(`语料目录里没有 .jsonl 会话文件：${dir}`);
+      reportError(`语料目录里没有 .jsonl 会话文件：${dir}`);
       console.error("提示：确认 --sessions 指向 pi 的 sessions 目录（含子目录也算）。");
       process.exitCode = 2;
       return;
     }
     const report = sweepCorpus(docs, LIMITS, dir);
     if (report.corpus.sessions === 0) {
-      errorLine(`语料目录里没有调用过 ptc_* 工具的会话：${dir}`);
+      reportError(`语料目录里没有调用过 ptc_* 工具的会话：${dir}`);
       console.error("提示：确认 --sessions 指向 pi 的 sessions 目录，或换成调用过 ptc_* 的会话。");
       process.exitCode = 2;
       return;
     }
     report.meta.skipped = skipped;
     if (options.json) console.log(JSON.stringify(report, null, 2));
-    else console.log(formatReport(report, options.color === null ? {} : { color: options.color }));
+    else
+      console.log(
+        formatReport(report, {
+          color: colorEnabled(process.env, Boolean(process.stdout.isTTY), options.color),
+        }),
+      );
   } catch (error) {
-    errorLine(error instanceof Error ? error.message : String(error));
+    reportError(error instanceof Error ? error.message : String(error));
     console.error("提示：运行 node scripts/token-truncation-sweep.mjs --help 查看用法。");
     process.exitCode = 2;
   }
