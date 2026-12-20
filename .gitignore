@@ -43,3 +43,4 @@ bench/octobench/*.jsonl
 bench/ab/out*/
 bench/kimi-ab/results*.jsonl
 bench/kimi-ab/fixture/
+.alma-snapshots
