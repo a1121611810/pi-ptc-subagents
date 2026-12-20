@@ -1,7 +1,7 @@
 $ real=$(dirname "$(cd node_modules && pwd -P)"); [ -e packages/entry/node_modules ] || ln -s "$real/packages/entry/node_modules" packages/entry/node_modules; (cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts
 mutate changelog-lang-liveness
 files packages/entry/src/changelog.ts
-planted 20 of 185 possible edits (sampled, seed 1, at most 20).
+planted 20 of 188 possible edits (sampled, seed 1, at most 20).
 killed    19. The check failed on a planted defect.
 survived  1. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
@@ -19,22 +19,22 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   survived  packages/entry/src/changelog.ts:11  word: "en" becomes "LC_ALL"
-  killed    packages/entry/src/changelog.ts:35  condition: explicit.startsWith("zh") becomes true. exit 1
-  killed    packages/entry/src/changelog.ts:35  word: "zh" becomes "utf8". exit 1
-  killed    packages/entry/src/changelog.ts:35  word: "zh" becomes "LC_ALL". exit 1
-  killed    packages/entry/src/changelog.ts:36  word: "en" becomes "LC_MESSAGES". exit 1
-  killed    packages/entry/src/changelog.ts:36  word: "en" becomes "pi-ptc-subagents". exit 1
-  killed    packages/entry/src/changelog.ts:37  word: "LC_ALL" becomes "LC_MESSAGES". exit 1
-  killed    packages/entry/src/changelog.ts:39  operand: delete || /^(?:c|posix)(?:\.utf-?8)?$/.test(raw). exit 1
-  killed    packages/entry/src/changelog.ts:39  logic: || becomes &&. exit 1
-  killed    packages/entry/src/changelog.ts:40  word: "zh" becomes "LC_ALL". exit 1
+  killed    packages/entry/src/changelog.ts:35  word: "zh" becomes "pi-ptc-subagents". exit 1
+  killed    packages/entry/src/changelog.ts:35  word: "zh" becomes "LC_MESSAGES". exit 1
+  killed    packages/entry/src/changelog.ts:36  word: "en" becomes "zh". exit 1
+  killed    packages/entry/src/changelog.ts:36  word: "en" becomes "LANG". exit 1
+  killed    packages/entry/src/changelog.ts:37  word: "LC_ALL" becomes "LANG". exit 1
+  killed    packages/entry/src/changelog.ts:37  word: "LANG" becomes "en". exit 1
+  killed    packages/entry/src/changelog.ts:39  condition: !raw || /^(?:c|posix)(?:\.utf-?8)?$/.test(raw) becomes true. exit 1
+  killed    packages/entry/src/changelog.ts:40  word: "zh" becomes "utf8". exit 1
+  killed    packages/entry/src/changelog.ts:40  word: "zh" becomes "en". exit 1
   killed    packages/entry/src/changelog.ts:40  word: "zh" becomes "LC_MESSAGES". exit 1
-  killed    packages/entry/src/changelog.ts:50  word: "zh" becomes "LANG". exit 1
+  killed    packages/entry/src/changelog.ts:43  compare: === becomes !==. exit 1
   killed    packages/entry/src/changelog.ts:50  word: "en" becomes "zh". exit 1
-  killed    packages/entry/src/changelog.ts:66  compare: !== becomes ===. exit 1
-  killed    packages/entry/src/changelog.ts:80  compare: > becomes >=. exit 1
-  killed    packages/entry/src/changelog.ts:94  compare: < becomes <=. exit 1
-  killed    packages/entry/src/changelog.ts:94  logic: && becomes ||. exit 1
-  killed    packages/entry/src/changelog.ts:96  condition: title.startsWith(`## ${ownPrefix} `) becomes false. exit 1
-  killed    packages/entry/src/changelog.ts:99  compare: !== becomes ===. exit 1
-  killed    packages/entry/src/changelog.ts:170  word: "utf8" becomes "LANG". exit 1
+  killed    packages/entry/src/changelog.ts:50  word: "en" becomes "pi-ptc-subagents". exit 1
+  killed    packages/entry/src/changelog.ts:86  compare: < becomes <=. exit 1
+  killed    packages/entry/src/changelog.ts:99  condition: zh !== undefined && zh !== "" becomes false. exit 1
+  killed    packages/entry/src/changelog.ts:115  compare: < becomes <=. exit 1
+  killed    packages/entry/src/changelog.ts:117  compare: !== becomes ===. exit 1
+  killed    packages/entry/src/changelog.ts:184  compare: !== becomes ===. exit 1
+  killed    packages/entry/src/changelog.ts:185  word: "zh" becomes "utf8". exit 1

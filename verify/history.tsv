@@ -175,3 +175,48 @@ ts	id	event	commit	hash	note	result
 2026-12-20T13:52:03Z	changelog-lang-invariant	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.6 s	holds
 2026-12-20T13:52:03Z	changelog-lang-liveness	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.6 s	holds
 2026-12-20T13:52:04Z	changelog-check-parity	run	21eddfa	06507e0e8a448c7b	exit 0, 0.6 s	holds
+2026-12-20T14:43:58Z	changelog-lang-state	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:43:59Z	changelog-lang-transition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.6 s	holds
+2026-12-20T14:43:59Z	changelog-lang-precondition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.6 s	holds
+2026-12-20T14:44:00Z	changelog-lang-invariant	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:00Z	changelog-lang-liveness	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:03Z	changelog-lang-state	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-transition	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-precondition	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-invariant	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-liveness	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:04Z	changelog-lang-state	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:05Z	changelog-lang-transition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:05Z	changelog-lang-precondition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:06Z	changelog-lang-invariant	run	3c77692	9a70e519f4dfa13a	exit 0, 0.6 s	holds
+2026-12-20T14:44:07Z	changelog-lang-liveness	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:14Z	changelog-lang-state	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-state.txt	killed 18 of 20
+2026-12-20T14:44:19Z	changelog-lang-transition	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-transition.txt	killed 18 of 20
+2026-12-20T14:44:24Z	changelog-lang-precondition	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-precondition.txt	killed 18 of 20
+2026-12-20T14:44:29Z	changelog-lang-invariant	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-invariant.txt	killed 18 of 20
+2026-12-20T14:44:34Z	changelog-lang-liveness	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-liveness.txt	killed 18 of 20
+2026-12-20T14:45:39Z	changelog-lang-state	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:39Z	changelog-lang-transition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:40Z	changelog-lang-precondition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:41Z	changelog-lang-invariant	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:41Z	changelog-lang-liveness	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:43Z	changelog-lang-state	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:44Z	changelog-lang-state	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:44Z	changelog-lang-transition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:44Z	changelog-lang-transition	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:44Z	changelog-lang-precondition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:45Z	changelog-lang-precondition	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:45Z	changelog-lang-invariant	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:46Z	changelog-lang-invariant	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:46Z	changelog-lang-liveness	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:46Z	changelog-lang-liveness	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:48Z	changelog-lang-state	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:48Z	changelog-lang-transition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:49Z	changelog-lang-precondition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:49Z	changelog-lang-invariant	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:50Z	changelog-lang-liveness	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:57Z	changelog-lang-state	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-state.txt	killed 19 of 20
+2026-12-20T14:46:02Z	changelog-lang-transition	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-transition.txt	killed 19 of 20
+2026-12-20T14:46:07Z	changelog-lang-precondition	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-precondition.txt	killed 19 of 20
+2026-12-20T14:46:12Z	changelog-lang-invariant	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-invariant.txt	killed 19 of 20
+2026-12-20T14:46:17Z	changelog-lang-liveness	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-liveness.txt	killed 19 of 20
