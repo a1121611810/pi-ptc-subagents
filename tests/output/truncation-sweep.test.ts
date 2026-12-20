@@ -8,8 +8,13 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import {
   FAKE_FULL_PATH,
+  LIMITS,
+  colorEnabled,
   displaySessionDir,
+  formatReport,
+  parseSession,
   simulateTruncation,
+  sweepCorpus,
 } from "../../scripts/token-truncation-sweep.mjs";
 import { applyAdr0015Truncation } from "../../packages/tui/dist/index.js";
 
@@ -114,6 +119,8 @@ it("截断量具·合成语料可复跑，--json 不泄漏家目录", () => {
     const report = JSON.parse(run.stdout);
     expect(report.corpus.sessions).toBe(1);
     expect(report.meta.sessionsDir).toBe(dir);
+    expect(runCli([script, "--sessions", dir, "--color"]).stdout).toContain("\x1b[");
+    expect(runCli([script, "--sessions", dir, "--no-color"]).stdout).not.toContain("\x1b[");
   });
 });
 
@@ -127,4 +134,18 @@ it("截断量具·路径带空格的副本也能运行", () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("用法：");
   });
+});
+
+it("截断量具·终端上色、管道与 NO_COLOR 下降级为纯文本", () => {
+  expect(colorEnabled({}, true)).toBe(true);
+  expect(colorEnabled({ NO_COLOR: "" }, true)).toBe(false);
+  expect(colorEnabled({ TERM: "dumb" }, true)).toBe(false);
+  expect(colorEnabled({}, false)).toBe(false);
+  const report = sweepCorpus([parseSession(sessionFixture)], LIMITS, "/tmp/sessions");
+  const plain = formatReport(report, { color: false });
+  expect(plain).not.toContain("\x1b[");
+  expect(plain).toContain("三档对比一览");
+  const colored = formatReport(report, { color: true });
+  expect(colored).toContain("\x1b[1m");
+  expect(colored).toContain("\x1b[32m");
 });

@@ -207,7 +207,9 @@ results and saved ≈0 (`docs/spec/token-governance.md`).
 
 Restore the old 50KB cap with `PI_PTC_TRUNCATION_MAX_BYTES=51200` (and optionally
 `PI_PTC_TRUNCATION_MAX_LINES`); the trade-off is fewer bytes saved and more long results
-left in context. Both editions share this setting.
+left in context. Both editions share this setting. Recompute the 8KB / 16KB / 50KB
+comparison on your own session corpus with `node scripts/token-truncation-sweep.mjs`
+(`--help` lists options; `--json` prints the same numbers as data).
 
 ## Trust posture
 

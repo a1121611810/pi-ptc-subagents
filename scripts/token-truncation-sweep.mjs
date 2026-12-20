@@ -545,9 +545,13 @@ export function sweepCorpus(docs, limits = LIMITS, sessionDir = "") {
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
 let dir = join(homedir(), ".pi/agent/sessions");
+const errorLine = (text) => {
+  const color = colorEnabled(process.env, Boolean(process.stderr.isTTY));
+  console.error(paint(color, 31, `错误：${text}`));
+};
 
 function parseArgs(argv) {
-  const options = { sessions: null, json: false, help: false };
+  const options = { sessions: null, json: false, help: false, color: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--sessions") {
@@ -555,6 +559,8 @@ function parseArgs(argv) {
       if (!value) throw new Error("--sessions 后面缺少目录路径");
       options.sessions = value;
     } else if (arg === "--json") options.json = true;
+    else if (arg === "--color") options.color = true;
+    else if (arg === "--no-color") options.color = false;
     else if (arg === "--help" || arg === "-h") options.help = true;
     else throw new Error(`不认识的参数：${arg}`);
   }
@@ -576,12 +582,18 @@ const displayWidth = (text) => {
   return width;
 };
 const padDisplay = (text, width) => text + " ".repeat(Math.max(0, width - displayWidth(text)));
+export const colorEnabled = (env = process.env, isTTY = Boolean(process.stdout.isTTY)) =>
+  Boolean(isTTY) && !Object.prototype.hasOwnProperty.call(env, "NO_COLOR") && env.TERM !== "dumb";
+const paint = (enabled, code, text) => (enabled ? `\x1b[${code}m${text}\x1b[0m` : text);
 
-function formatReport(report) {
+export function formatReport(report, { color = colorEnabled() } = {}) {
+  const bold = (text) => paint(color, 1, text);
+  const dim = (text) => paint(color, 2, text);
+  const green = (text) => paint(color, 32, text);
   const lines = [];
   const c = report.corpus;
-  lines.push("══ 截断上限三档扫描 ══");
-  lines.push(`数据快照：${report.meta.generatedAt}`);
+  lines.push(bold("══ 截断上限三档扫描 ══"));
+  lines.push(dim(`数据快照：${report.meta.generatedAt}`));
   lines.push(
     `语料：${c.sessions} 会话 · ${c.turns} 轮 · ${num(c.results)} 条在链工具结果 · prompt ${num(c.prompt)}`,
   );
@@ -589,7 +601,7 @@ function formatReport(report) {
     `底座 ${num(c.base)} · 增长 ${num(c.growth)}（${c.prompt > 0 ? pct(c.growth / c.prompt) : "0.0%"}）· 成本 $${c.sessionCost.toFixed(2)}`,
   );
   lines.push("");
-  lines.push("── 三档对比一览 ──");
+  lines.push(bold("── 三档对比一览 ──"));
   const headers = [
     "上限",
     "截断结果",
@@ -614,19 +626,18 @@ function formatReport(report) {
       widths[index] = Math.max(widths[index], displayWidth(cell));
     });
   }
-  lines.push(headers.map((header, index) => padDisplay(header, widths[index])).join("  "));
+  lines.push(bold(headers.map((header, index) => padDisplay(header, widths[index])).join("  ")));
   lines.push(widths.map((width) => "─".repeat(width)).join("  "));
   for (const row of rows) {
-    lines.push(
-      row
-        .map((cell, index) => padDisplay(cell, widths[index]))
-        .join("  ")
-        .trimEnd(),
-    );
+    const rendered = row
+      .map((cell, index) => padDisplay(cell, widths[index]))
+      .join("  ")
+      .trimEnd();
+    lines.push(row[0] === kb(16 * 1024) ? green(rendered) : rendered);
   }
   lines.push("");
   for (const tier of report.tiers) {
-    lines.push(`── ${kb(tier.limit)} 上限 ──`);
+    lines.push(bold(`── ${kb(tier.limit)} 上限 ──`));
     lines.push(
       `  被截断结果：${num(tier.truncated)} 条（${pct(c.results > 0 ? tier.truncated / c.results : 0)}），分布在 ${num(tier.sessionsWithTruncation)} 个会话（${pct(c.sessions > 0 ? tier.sessionsWithTruncation / c.sessions : 0)}）`,
     );
@@ -651,7 +662,7 @@ function formatReport(report) {
     lines.push("");
   }
   const o = report.over8k;
-  lines.push("── 超 8KB 的结果（存活加权字符）──");
+  lines.push(bold("── 超 8KB 的结果（存活加权字符）──"));
   const weightedAll = report.tiers.length > 0 ? report.tiers[0].weightedBefore : 0;
   lines.push(
     `  共 ${num(o.count)} 条（${pct(c.results > 0 ? o.count / c.results : 0)}），存活加权字符 ${num(o.weightedChars)}（占全部工具 ${pct(weightedAll > 0 ? o.weightedChars / weightedAll : 0)}）`,
@@ -666,13 +677,13 @@ function formatReport(report) {
   );
   const r = report.readbacks;
   lines.push("");
-  lines.push("── 回读证据（工具调用参数里出现 pi-ptc-output-）──");
+  lines.push(bold("── 回读证据（工具调用参数里出现 pi-ptc-output-）──"));
   lines.push(
     `  ${num(r.mentions)} 次，其中带真实 uuid 路径 ${num(r.realPathHits)} 次，read 工具 ${num(r.readToolHits)} 次`,
   );
   for (const tool of r.byTool) lines.push(`  · ${tool.name}: ${num(tool.count)} 次`);
   lines.push("");
-  lines.push("── 行数上限 ──");
+  lines.push(bold("── 行数上限 ──"));
   lines.push(
     `  ${num(report.lineLimit.maxLines)} 行上限触发 ${num(report.lineLimit.overLineLimit)} 条（在链工具结果）`,
   );
@@ -691,6 +702,7 @@ function main() {
 选项：
   --sessions <dir>  会话目录（默认 ~/.pi/agent/sessions）
   --json            输出机器可读 JSON
+  --color / --no-color  强制上色或纯文本（默认仅终端 TTY 且未设 NO_COLOR 时上色）
   --help, -h        显示这段帮助
 
 示例：
@@ -704,30 +716,30 @@ function main() {
     try {
       readdirSync(dir);
     } catch {
-      console.error(`错误：读不到语料目录：${dir}`);
+      errorLine(`读不到语料目录：${dir}`);
       console.error("提示：用 --sessions <dir> 指向含 *.jsonl 的 pi 会话目录。");
       process.exitCode = 2;
       return;
     }
     const { docs, skipped } = loadSessions(dir);
     if (docs.length === 0) {
-      console.error(`错误：语料目录里没有 .jsonl 会话文件：${dir}`);
+      errorLine(`语料目录里没有 .jsonl 会话文件：${dir}`);
       console.error("提示：确认 --sessions 指向 pi 的 sessions 目录（含子目录也算）。");
       process.exitCode = 2;
       return;
     }
     const report = sweepCorpus(docs, LIMITS, dir);
     if (report.corpus.sessions === 0) {
-      console.error(`错误：语料目录里没有调用过 ptc_* 工具的会话：${dir}`);
+      errorLine(`语料目录里没有调用过 ptc_* 工具的会话：${dir}`);
       console.error("提示：确认 --sessions 指向 pi 的 sessions 目录，或换成调用过 ptc_* 的会话。");
       process.exitCode = 2;
       return;
     }
     report.meta.skipped = skipped;
     if (options.json) console.log(JSON.stringify(report, null, 2));
-    else console.log(formatReport(report));
+    else console.log(formatReport(report, options.color === null ? {} : { color: options.color }));
   } catch (error) {
-    console.error(`错误：${error instanceof Error ? error.message : String(error)}`);
+    errorLine(error instanceof Error ? error.message : String(error));
     console.error("提示：运行 node scripts/token-truncation-sweep.mjs --help 查看用法。");
     process.exitCode = 2;
   }
