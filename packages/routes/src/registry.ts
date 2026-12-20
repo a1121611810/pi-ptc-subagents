@@ -25,7 +25,7 @@ export const TOOLS = {
     description: (s) =>
       [
         "写一段 TypeScript 程序批量调用工具：tools.<name>(args)。支持顶层 await、Promise.all 并行、循环与条件；程序返回值是归约后的结果，中间产物不进上下文。",
-        "结果超 50KB 或 2000 行会被截断：保留头尾、中间省略，文内标记行给省略行范围与全文临时文件路径；要中间段按行范围用 read 回读。",
+        "结果默认超 16KB 或 2000 行会被截断：保留头尾、中间省略，文内标记行给省略行范围与全文临时文件路径；要中间段按行范围用 read 回读。",
         s === "codemode_ptc"
           ? "本会话里我从 codemode 脚本可达，模型直走 codemode。"
           : [
@@ -120,7 +120,7 @@ export const KIMI_MCP_RUN_CODE = {
   description: (opts?: { noSkimp?: boolean }) =>
     [
       "写一段 TypeScript 程序批量调用工具：tools.<name>(args)。支持顶层 await、Promise.all 并行、循环与条件；程序返回值是归约后的结果，中间产物不进上下文。",
-      "结果超 50KB 或 2000 行会被截断：保留头尾、中间省略，文内标记行给省略行范围与全文临时文件路径；要中间段按行范围用宿主 Read（line_offset/n_lines）回读。",
+      "结果默认超 16KB 或 2000 行会被截断：保留头尾、中间省略，文内标记行给省略行范围与全文临时文件路径；要中间段按行范围用宿主 Read（line_offset/n_lines）回读。",
       "同一形态的读写预计重复 5 次以上时，写程序一次跑完比逐个调更省。",
       "本会话的 tools 是固定文件五件套：read / write / grep / glob / edit（只作用于 workdir 之内，越界即报错）；没有 bash，也没有 pi_task_ptc——要跑 shell 或派子代理，用宿主自己的工具。",
       opts?.noSkimp ? NO_SKIMP_PTC_NOTE : "",

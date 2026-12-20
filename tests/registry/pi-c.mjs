@@ -26,13 +26,21 @@ export default {
           id: "task-output.truncation-contract-dropped",
           file: "packages/task/src/output.ts",
           from:
-            "    // 正文进上下文；超 50KB 时截断尾注自带全文路径（pi 的截断契约）\n" +
+            "    // 正文进上下文；超上限时截断尾注自带全文路径（pi 的截断契约）\n" +
             "    return { text: applyAdr0015Truncation(answer).text };",
           to:
-            "    // 正文进上下文；超 50KB 时截断尾注自带全文路径（pi 的截断契约）\n" +
+            "    // 正文进上下文；超上限时截断尾注自带全文路径（pi 的截断契约）\n" +
             "    return { text: answer };",
           why: "正文不再走截断契约 ⇒ 超长答案整段进上下文，尾注与全文路径都没了",
           kills: "截断契约：答案超长被尾部切半时读全文再解析一次",
+        },
+        {
+          id: "task-output.tail-window-shrunk",
+          file: "packages/task/src/output.ts",
+          from: "export const TASK_OUTPUT_TAIL_BYTES = 50 * 1024;",
+          to: "export const TASK_OUTPUT_TAIL_BYTES = 16 * 1024;",
+          why: "尾部读窗口被绑到 16KB 截断上限 ⇒ 20KB 正文被截成半行解析不出来",
+          kills: "截断契约：任务产出尾部窗口独立于截断上限",
         },
       ],
     },

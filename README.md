@@ -196,6 +196,19 @@ Requires Node ≥ 22.19.
   Use them as a one-shot switch for a task where mocked runs have actually misled you,
   and watch the token bill rather than expecting a quality jump.
 
+### Truncation budget
+
+Tool results are truncated before they enter the model's context: **default 16KB or
+2000 lines** (was 50KB). The head and tail are kept, the middle is elided, and the marker
+line gives the elided line range plus the path of a temp file holding the full output.
+16KB was chosen from a 1,151-session / 9,830-turn corpus: it touches 4.8% of sessions and
+an estimated 1.5% of prompt on the tools this package truncates; 50KB truncated 0.1% of
+results and saved ≈0 (`docs/spec/token-governance.md`).
+
+Restore the old 50KB cap with `PI_PTC_TRUNCATION_MAX_BYTES=51200` (and optionally
+`PI_PTC_TRUNCATION_MAX_LINES`); the trade-off is fewer bytes saved and more long results
+left in context. Both editions share this setting.
+
 ## Trust posture
 
 Programs run in a vm cell on both editions (ADR-0019, v7.0.0): the only door out is

@@ -1,0 +1,635 @@
+#!/usr/bin/env node
+// 截断上限三档量具：在同一份真实语料上模拟 8KB / 16KB / 50KB 三档，
+// 输出被截断结果数、存活加权工具字符、折算 prompt 上限与成本上限。
+//
+// 用法：
+//   node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json]
+//
+// 口径与 token 分账实测（docs/research/token-accounting-20261220.md，分支
+// a1121611810/feat-token-accounting-meter）一致：
+//   ① 一轮 = 一条带 usage 的 assistant 消息；prompt = usage.input + usage.cacheRead。
+//   ② 上下文链只收 prompt > 0 的轮；增长 Δ 按两轮之间新进上下文的字符数分摊，再乘存活轮数。
+//   ③ 截断模拟复刻 packages/tui/src/truncate.ts 的同一算法（头尾窗、2000 行、字节兜底、UTF-8 边界）；
+//      与产品实现的一致性由 tests/output/truncation-sweep.test.ts 逐字对拍。
+//
+// 语料只读；不写回、不拷贝会话原文。
+import { readdirSync, readFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+
+export const LIMITS = [8 * 1024, 16 * 1024, 50 * 1024];
+export const MAX_LINES = 2000;
+// 本仓 applyAdr0015Truncation 覆盖的工具（packages/output + packages/task）
+export const OWNED_TOOLS = new Set(["ptc_run_code", "ptc_workflow", "ptc_task_output"]);
+
+export const FAKE_FULL_PATH = join(
+  tmpdir(),
+  "pi-ptc-output-00000000-0000-0000-0000-000000000000.txt",
+);
+
+// ── 与 packages/tui/src/truncate.ts 同一算法（可调上限）──────────────────────
+
+function findUtf8BoundaryBackward(buf, cut) {
+  while (cut > 0 && ((buf[cut] ?? 0) & 0xc0) === 0x80) cut--;
+  return cut;
+}
+
+function findUtf8BoundaryForward(buf, pos) {
+  while (pos < buf.length && ((buf[pos] ?? 0) & 0xc0) === 0x80) pos++;
+  return pos;
+}
+
+/** 截断结果（只关心模型可见文本的字符数；路径用等长占位符） */
+export function simulateTruncation(text, maxBytes, maxLines = MAX_LINES) {
+  const headLines = Math.floor(maxLines / 4);
+  const tailLines = maxLines - headLines;
+  const lines = text.split("\n");
+  const bytes = Buffer.byteLength(text, "utf8");
+  if (bytes <= maxBytes && lines.length <= maxLines) {
+    return { text, truncated: false };
+  }
+  let keptBody = text;
+  if (lines.length > maxLines) {
+    const head = lines.slice(0, headLines);
+    const tail = lines.slice(lines.length - tailLines);
+    const joined = (h, t) => h.concat(t).join("\n");
+    let keptHead = head;
+    let keptTail = tail;
+    while (
+      Buffer.byteLength(joined(keptHead, keptTail), "utf8") > maxBytes &&
+      (keptTail.length > 1 || keptHead.length > 1)
+    ) {
+      if (keptTail.length > 1) keptTail = keptTail.slice(Math.ceil(keptTail.length / 2));
+      if (Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes) break;
+      if (keptHead.length > 1) keptHead = keptHead.slice(0, Math.floor(keptHead.length / 2));
+    }
+    const keptBytes = Buffer.byteLength(joined(keptHead, keptTail), "utf8");
+    if (keptBytes <= maxBytes) {
+      const elidedStart = keptHead.length + 1;
+      const elidedEnd = lines.length - keptTail.length;
+      const marker = `…（已截断：省略第 ${elidedStart}–${elidedEnd} 行 / ${bytes - keptBytes} 字节，全文在 ${FAKE_FULL_PATH}）`;
+      return { text: [...keptHead, marker, ...keptTail].join("\n"), truncated: true };
+    }
+    keptBody = joined(keptHead, keptTail);
+  }
+  const keptBuffer = Buffer.from(keptBody, "utf8");
+  if (keptBuffer.length > maxBytes) {
+    const headBudget = Math.floor(maxBytes / 4);
+    const headEnd = findUtf8BoundaryBackward(keptBuffer, headBudget);
+    const tailStart = findUtf8BoundaryForward(
+      keptBuffer,
+      keptBuffer.length - (maxBytes - headBudget),
+    );
+    const marker = `…（已截断：省略中间 ${keptBuffer.length - headEnd - (keptBuffer.length - tailStart)} 字节，全文在 ${FAKE_FULL_PATH}）`;
+    return {
+      text: `${keptBuffer.subarray(0, headEnd).toString("utf8")}${marker}${keptBuffer.subarray(tailStart).toString("utf8")}`,
+      truncated: true,
+    };
+  }
+  return { text: keptBody, truncated: true };
+}
+
+// ── 解析（与 scripts/token-accounting.mjs 同口径，保留结果原文）──────────────
+
+export function contentChars(content) {
+  if (content == null) return 0;
+  if (typeof content === "string") return content.length;
+  if (Array.isArray(content)) {
+    let total = 0;
+    for (const block of content) {
+      if (typeof block === "string") total += block.length;
+      else if (block && block.type === "text") total += (block.text ?? "").length;
+    }
+    return total;
+  }
+  return 0;
+}
+
+export function contentText(content) {
+  if (content == null) return "";
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((block) => {
+        if (typeof block === "string") return block;
+        if (block && block.type === "text") return block.text ?? "";
+        return "";
+      })
+      .join("");
+  }
+  return "";
+}
+
+function makeTurn(message) {
+  const usage = message.usage ?? {};
+  const input = usage.input ?? 0;
+  const cacheRead = usage.cacheRead ?? 0;
+  return {
+    input,
+    cacheRead,
+    prompt: input + cacheRead,
+    cost: {
+      input: usage.cost?.input ?? 0,
+      cacheRead: usage.cost?.cacheRead ?? 0,
+      total: usage.cost?.total ?? 0,
+    },
+    model: message.model ?? "unknown",
+    textChars: 0,
+    toolCalls: [],
+    results: [],
+    gapUser: 0,
+    gapCustom: 0,
+  };
+}
+
+export function parseSession(text) {
+  const turns = [];
+  const callOwner = new Map();
+  const toolCalls = [];
+  let id = "";
+  let startedAt = "";
+  let pendingUser = 0;
+  let pendingCustom = 0;
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (event.type === "session") {
+      id = event.id ?? "";
+      startedAt = event.timestamp ?? "";
+      continue;
+    }
+    if (event.type === "custom_message") {
+      pendingCustom += contentChars(event.content);
+      continue;
+    }
+    if (event.type === "custom") continue;
+    const message = event.message;
+    if (!message) continue;
+    const role = message.role;
+    if (role === "system") continue;
+    if (role === "user") {
+      pendingUser += contentChars(message.content);
+      continue;
+    }
+    if (role === "toolResult") {
+      const owner = callOwner.get(message.toolCallId);
+      if (owner) {
+        owner.results.push({
+          name: message.toolName ?? "",
+          text: contentText(message.content),
+          chars: contentChars(message.content),
+        });
+      }
+      continue;
+    }
+    if (role !== "assistant") continue;
+    if (!message.usage) continue;
+    const turn = makeTurn(message);
+    turn.gapUser = pendingUser;
+    turn.gapCustom = pendingCustom;
+    pendingUser = 0;
+    pendingCustom = 0;
+    for (const block of message.content ?? []) {
+      if (!block || typeof block !== "object") continue;
+      if (block.type === "text") turn.textChars += (block.text ?? "").length;
+      else if (block.type === "toolCall") {
+        const call = {
+          id: block.id,
+          name: block.name ?? "",
+          args: JSON.stringify(block.arguments ?? ""),
+        };
+        turn.toolCalls.push(call);
+        toolCalls.push(call);
+        callOwner.set(block.id, turn);
+      }
+    }
+    turns.push(turn);
+  }
+  let calledPtc = false;
+  for (const turn of turns) {
+    for (const call of turn.toolCalls) {
+      if (call.name.startsWith("ptc_")) calledPtc = true;
+    }
+  }
+  return { id, startedAt, turns, calledPtc, toolCalls };
+}
+
+export function listSessionFiles(dir) {
+  const out = [];
+  const walk = (current) => {
+    let entries;
+    try {
+      entries = readdirSync(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = join(current, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".jsonl")) out.push(full);
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+export function loadSessions(dir) {
+  const docs = [];
+  let skipped = 0;
+  for (const file of listSessionFiles(dir)) {
+    let text;
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      skipped += 1;
+      continue;
+    }
+    const doc = parseSession(text);
+    doc.path = file;
+    docs.push(doc);
+  }
+  return { docs, skipped };
+}
+
+// ── 逐会话：复刻分账口径，并给每条工具结果记下存活轮数与归因权重 ─────────────
+
+export function sweepSession(doc, limits = LIMITS) {
+  const allTurns = doc.turns;
+  const chain = [];
+  for (let i = 0; i < allTurns.length; i++) {
+    if (allTurns[i].prompt > 0) chain.push(i);
+  }
+  const n = chain.length;
+  if (n === 0) return null;
+  const prompts = chain.map((i) => allTurns[i].prompt);
+  const totalPrompt = prompts.reduce((a, b) => a + b, 0);
+  const base = prompts[0] * n;
+  const growth = Math.max(0, totalPrompt - base);
+
+  let rawWeightSum = 0;
+  const records = [];
+  for (let k = 0; k < n - 1; k++) {
+    const delta = Math.max(0, prompts[k + 1] - prompts[k]);
+    if (delta <= 0) continue;
+    const survival = n - 1 - k;
+    const from = chain[k];
+    const to = chain[k + 1];
+    const chars = new Map();
+    const bump = (key, value) => chars.set(key, (chars.get(key) ?? 0) + value);
+    const intervalResults = [];
+    for (let j = from; j < to; j++) {
+      const turn = allTurns[j];
+      for (const result of turn.results) {
+        bump(`tool:${result.name}`, result.chars);
+        intervalResults.push(result);
+      }
+      if (turn.textChars > 0) bump("助手文本", turn.textChars);
+    }
+    for (let j = from + 1; j <= to; j++) {
+      const turn = allTurns[j];
+      if (turn.gapUser > 0) bump("用户消息", turn.gapUser);
+      if (turn.gapCustom > 0) bump("系统通知", turn.gapCustom);
+    }
+    let totalChars = 0;
+    for (const value of chars.values()) totalChars += value;
+    if (totalChars <= 0) totalChars = 1;
+    rawWeightSum += delta * survival;
+    for (const result of intervalResults) {
+      records.push({
+        name: result.name,
+        text: result.text,
+        chars: result.chars,
+        survival,
+        tokenWeightRaw: (result.chars * delta * survival) / totalChars,
+      });
+    }
+  }
+
+  let sessionCost = 0;
+  let promptCost = 0;
+  for (const turn of allTurns) {
+    sessionCost += turn.cost.total;
+    promptCost += turn.cost.input + turn.cost.cacheRead;
+  }
+  const norm = rawWeightSum > 0 && growth > 0 ? growth / rawWeightSum : 0;
+
+  const tiers = limits.map((limit) => {
+    let truncated = 0;
+    let netReduced = 0;
+    let weightedBefore = 0;
+    let weightedAfter = 0;
+    let savedChars = 0;
+    let savedTokens = 0;
+    let savedTokensOwned = 0;
+    const byTool = new Map();
+    for (const record of records) {
+      const kept = simulateTruncation(record.text, limit);
+      const keptChars = kept.text.length;
+      const saved = record.chars - keptChars;
+      const wasTruncated = kept.truncated;
+      if (saved > 0) netReduced += 1;
+      if (wasTruncated) truncated += 1;
+      weightedBefore += record.chars * record.survival;
+      weightedAfter += keptChars * record.survival;
+      savedChars += saved * record.survival;
+      const tokenWeight = record.tokenWeightRaw * norm;
+      const savedTokenWeight = record.chars > 0 ? tokenWeight * (saved / record.chars) : 0;
+      savedTokens += savedTokenWeight;
+      if (OWNED_TOOLS.has(record.name)) savedTokensOwned += savedTokenWeight;
+      const entry = byTool.get(record.name) ?? {
+        name: record.name,
+        results: 0,
+        truncated: 0,
+        weightedChars: 0,
+        tokens: 0,
+        savedWeightedChars: 0,
+        savedTokens: 0,
+      };
+      entry.results += 1;
+      if (wasTruncated) entry.truncated += 1;
+      entry.weightedChars += record.chars * record.survival;
+      entry.tokens += tokenWeight;
+      entry.savedWeightedChars += saved * record.survival;
+      entry.savedTokens += savedTokenWeight;
+      byTool.set(record.name, entry);
+    }
+    return {
+      limit,
+      truncated,
+      netReduced,
+      weightedBefore,
+      weightedAfter,
+      savedWeightedChars: weightedBefore - weightedAfter,
+      savedTokens,
+      savedTokensOwned,
+      byTool,
+    };
+  });
+
+  return {
+    id: doc.id || doc.startedAt || "unknown",
+    totalPrompt,
+    base,
+    growth,
+    rawWeightSum,
+    promptCost,
+    sessionCost,
+    records,
+    toolCalls: doc.toolCalls,
+    tiers,
+  };
+}
+
+// ── 汇总 ────────────────────────────────────────────────────────────────────
+
+export function sweepCorpus(docs, limits = LIMITS, sessionDir = "") {
+  const corpus = docs.filter((doc) => doc.calledPtc);
+  const totals = {
+    sessions: corpus.length,
+    sessionsWithChain: 0,
+    turns: 0,
+    results: 0,
+    prompt: 0,
+    base: 0,
+    growth: 0,
+    promptCost: 0,
+    sessionCost: 0,
+    pricedSessions: 0,
+  };
+  const tiers = limits.map((limit) => ({
+    limit,
+    sessionsWithTruncation: new Set(),
+    truncated: 0,
+    netReduced: 0,
+    weightedBefore: 0,
+    weightedAfter: 0,
+    savedWeightedChars: 0,
+    savedTokens: 0,
+    savedTokensOwned: 0,
+    savedTokensPriced: 0,
+    savedCost: 0,
+    savedCostOwned: 0,
+    byTool: new Map(),
+  }));
+  // 超 8KB 的结果里各工具占多少（按存活加权字符）
+  const over8k = new Map();
+  let over8kCount = 0;
+  let over8kWeighted = 0;
+  let overLineLimit = 0;
+
+  for (const doc of corpus) {
+    totals.turns += doc.turns.length;
+    const swept = sweepSession(doc, limits);
+    if (!swept) continue;
+    totals.sessionsWithChain += 1;
+    totals.prompt += swept.totalPrompt;
+    totals.base += swept.base;
+    totals.growth += swept.growth;
+    totals.promptCost += swept.promptCost;
+    totals.sessionCost += swept.sessionCost;
+    totals.results += swept.records.length;
+    const priced = swept.sessionCost > 0 && swept.totalPrompt > 0;
+    if (priced) totals.pricedSessions += 1;
+    const rate = priced ? swept.promptCost / swept.totalPrompt : 0;
+    for (const record of swept.records) {
+      if (record.text.split("\n").length > MAX_LINES) overLineLimit += 1;
+      if (Buffer.byteLength(record.text, "utf8") <= 8192) continue;
+      over8kCount += 1;
+      const weighted = record.chars * record.survival;
+      over8kWeighted += weighted;
+      const entry = over8k.get(record.name) ?? { name: record.name, results: 0, weightedChars: 0 };
+      entry.results += 1;
+      entry.weightedChars += weighted;
+      over8k.set(record.name, entry);
+    }
+    for (let i = 0; i < limits.length; i++) {
+      const tier = tiers[i];
+      const sessionTier = swept.tiers[i];
+      if (sessionTier.truncated > 0) tier.sessionsWithTruncation.add(swept.id);
+      tier.truncated += sessionTier.truncated;
+      tier.netReduced += sessionTier.netReduced;
+      tier.weightedBefore += sessionTier.weightedBefore;
+      tier.weightedAfter += sessionTier.weightedAfter;
+      tier.savedWeightedChars += sessionTier.savedWeightedChars;
+      tier.savedTokens += sessionTier.savedTokens;
+      tier.savedTokensOwned += sessionTier.savedTokensOwned;
+      if (priced) {
+        tier.savedTokensPriced += sessionTier.savedTokens;
+        tier.savedCost += sessionTier.savedTokens * rate;
+        tier.savedCostOwned += sessionTier.savedTokensOwned * rate;
+      }
+      for (const [name, value] of sessionTier.byTool) {
+        const entry = tier.byTool.get(name) ?? {
+          name,
+          results: 0,
+          truncated: 0,
+          weightedChars: 0,
+          tokens: 0,
+          savedWeightedChars: 0,
+          savedTokens: 0,
+        };
+        entry.results += value.results;
+        entry.truncated += value.truncated;
+        entry.weightedChars += value.weightedChars;
+        entry.tokens += value.tokens;
+        entry.savedWeightedChars += value.savedWeightedChars;
+        entry.savedTokens += value.savedTokens;
+        tier.byTool.set(name, entry);
+      }
+    }
+  }
+
+  const readbacks = { mentions: 0, byTool: [], realPathHits: 0, readToolHits: 0 };
+  const readbackByTool = new Map();
+  const realPathRe =
+    /pi-ptc-output-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt/;
+  for (const doc of corpus) {
+    for (const call of doc.toolCalls ?? []) {
+      if (!call.args.includes("pi-ptc-output-")) continue;
+      readbacks.mentions += 1;
+      readbackByTool.set(call.name, (readbackByTool.get(call.name) ?? 0) + 1);
+      if (realPathRe.test(call.args)) readbacks.realPathHits += 1;
+      if (call.name === "read" && realPathRe.test(call.args)) readbacks.readToolHits += 1;
+    }
+  }
+  readbacks.byTool = [...readbackByTool.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const tiersOut = tiers.map((tier) => ({
+    limit: tier.limit,
+    sessionsWithTruncation: tier.sessionsWithTruncation.size,
+    truncated: tier.truncated,
+    netReduced: tier.netReduced,
+    weightedBefore: tier.weightedBefore,
+    weightedAfter: tier.weightedAfter,
+    savedWeightedChars: tier.savedWeightedChars,
+    savedCharsShare: tier.weightedBefore > 0 ? tier.savedWeightedChars / tier.weightedBefore : 0,
+    savedTokens: tier.savedTokens,
+    savedPromptShare: totals.prompt > 0 ? tier.savedTokens / totals.prompt : 0,
+    savedTokensOwned: tier.savedTokensOwned,
+    savedPromptShareOwned: totals.prompt > 0 ? tier.savedTokensOwned / totals.prompt : 0,
+    savedTokensPriced: tier.savedTokensPriced,
+    savedCost: tier.savedCost,
+    savedCostOwned: tier.savedCostOwned,
+    byTool: [...tier.byTool.values()].sort((a, b) => b.savedWeightedChars - a.savedWeightedChars),
+  }));
+
+  return {
+    meta: {
+      generatedAt: new Date().toISOString(),
+      sessionsDir: sessionDir,
+      limits,
+    },
+    corpus: totals,
+    tiers: tiersOut,
+    over8k: {
+      count: over8kCount,
+      weightedChars: over8kWeighted,
+      byTool: [...over8k.values()].sort((a, b) => b.weightedChars - a.weightedChars),
+    },
+    lineLimit: { maxLines: MAX_LINES, overLineLimit },
+    readbacks,
+  };
+}
+
+// ── CLI ─────────────────────────────────────────────────────────────────────
+
+let dir = join(homedir(), ".pi/agent/sessions");
+
+function parseArgs(argv) {
+  const options = { sessions: null, json: false, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--sessions") options.sessions = argv[++i];
+    else if (arg === "--json") options.json = true;
+    else if (arg === "--help" || arg === "-h") options.help = true;
+    else throw new Error(`不认识的参数：${arg}`);
+  }
+  return options;
+}
+
+const num = (value) => Math.round(value).toLocaleString("en-US");
+const pct = (value) => `${(value * 100).toFixed(1)}%`;
+const kb = (bytes) => `${(bytes / 1024).toFixed(0)}KB`;
+
+function formatReport(report) {
+  const lines = [];
+  const c = report.corpus;
+  lines.push("══ 截断上限三档扫描 ══");
+  lines.push(`数据快照：${report.meta.generatedAt}`);
+  lines.push(
+    `语料：${c.sessions} 会话 · ${c.turns} 轮 · ${num(c.results)} 条在链工具结果 · prompt ${num(c.prompt)}`,
+  );
+  lines.push(
+    `底座 ${num(c.base)} · 增长 ${num(c.growth)}（${pct(c.growth / c.prompt)}）· 成本 $${c.sessionCost.toFixed(2)}`,
+  );
+  lines.push("");
+  for (const tier of report.tiers) {
+    lines.push(`── ${kb(tier.limit)} 上限 ──`);
+    lines.push(
+      `  被截断结果：${num(tier.truncated)} 条（${pct(c.results > 0 ? tier.truncated / c.results : 0)}），分布在 ${num(tier.sessionsWithTruncation)} 个会话（${pct(c.sessions > 0 ? tier.sessionsWithTruncation / c.sessions : 0)}）`,
+    );
+    lines.push(
+      `  存活加权工具字符：${num(tier.weightedBefore)} → ${num(tier.weightedAfter)}（少 ${num(tier.savedWeightedChars)}，${pct(tier.savedCharsShare)}）`,
+    );
+    lines.push(
+      `  折算 prompt：少 ${num(tier.savedTokens)}（上限 ${pct(tier.savedPromptShare)}）；本仓截断覆盖的工具（ptc_run_code / ptc_workflow / ptc_task_output）少 ${num(tier.savedTokensOwned)}（${pct(tier.savedPromptShareOwned)}）`,
+    );
+    lines.push(
+      `  按已计价会话的价格折算：全部工具上限 $${tier.savedCost.toFixed(4)} / 本仓工具 $${tier.savedCostOwned.toFixed(4)}（${num(c.pricedSessions)} 个会话有价格）`,
+    );
+    const top = tier.byTool.filter((tool) => tool.savedWeightedChars > 0).slice(0, 6);
+    for (const tool of top) {
+      lines.push(
+        `    · ${tool.name}: 截断 ${num(tool.truncated)} 条 · 少 ${num(tool.savedWeightedChars)} 加权字符 · 折合 prompt ${pct(tool.savedTokens / c.prompt)}`,
+      );
+    }
+    lines.push("");
+  }
+  const o = report.over8k;
+  lines.push("── 超 8KB 的结果（存活加权字符）──");
+  const weightedAll = report.tiers.length > 0 ? report.tiers[0].weightedBefore : 0;
+  lines.push(
+    `  共 ${num(o.count)} 条（${pct(c.results > 0 ? o.count / c.results : 0)}），存活加权字符 ${num(o.weightedChars)}（占全部工具 ${pct(weightedAll > 0 ? o.weightedChars / weightedAll : 0)}）`,
+  );
+  for (const tool of o.byTool.slice(0, 8)) {
+    lines.push(
+      `  · ${tool.name}: ${num(tool.results)} 条 · ${num(tool.weightedChars)} 加权字符（占超 8KB ${pct(o.weightedChars > 0 ? tool.weightedChars / o.weightedChars : 0)}）`,
+    );
+  }
+  const r = report.readbacks;
+  lines.push("");
+  lines.push("── 回读证据（工具调用参数里出现 pi-ptc-output-）──");
+  lines.push(
+    `  ${num(r.mentions)} 次，其中带真实 uuid 路径 ${num(r.realPathHits)} 次，read 工具 ${num(r.readToolHits)} 次`,
+  );
+  for (const tool of r.byTool) lines.push(`  · ${tool.name}: ${num(tool.count)} 次`);
+  lines.push("");
+  lines.push("── 行数上限 ──");
+  lines.push(
+    `  ${num(report.lineLimit.maxLines)} 行上限触发 ${num(report.lineLimit.overLineLimit)} 条（在链工具结果）`,
+  );
+  return lines.join("\n");
+}
+
+function main() {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    console.log("用法：node scripts/token-truncation-sweep.mjs [--sessions <dir>] [--json]");
+    return;
+  }
+  dir = options.sessions ?? join(homedir(), ".pi/agent/sessions");
+  const { docs, skipped } = loadSessions(dir);
+  const report = sweepCorpus(docs, LIMITS, dir);
+  report.meta.skipped = skipped;
+  if (options.json) console.log(JSON.stringify(report, null, 2));
+  else console.log(formatReport(report));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();

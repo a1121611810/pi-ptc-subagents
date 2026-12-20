@@ -31,7 +31,7 @@
 
 ---
 
-## 一、决策与规范（27 份）
+## 一、决策与规范（37 份）
 
 | 路径                                                                                                     | 是什么                                                           | 验证状态                                   | 处置候选                         |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ | -------------------------------- |
@@ -63,6 +63,8 @@
 | [adr/0026-typebox-comes-from-pi.md](adr/0026-typebox-comes-from-pi.md)                                   | typebox 由 pi 提供：产物里不再带它（−40 KB，零新依赖）           | 权威（accepted 2026-11-02）                | 留                               |
 | [adr/0028-deepseek-ocr-tool.md](adr/0028-deepseek-ocr-tool.md)                                           | 文档识别 doc_ds_ocr：DeepSeek OCR 作模型直调工具，只活在子代理里 | 权威（accepted 2026-11-14）                | 留                               |
 | [adr/0029-test-layer-rebuild.md](adr/0029-test-layer-rebuild.md)                                         | 测试层推倒重来：Vitest 5 运行器 + 自研 registry 变异引擎         | 权威（accepted 2026-11-14）                | 留                               |
+| [adr/0030-truncation-cap-16kb.md](adr/0030-truncation-cap-16kb.md)                                       | 截断字节上限默认 50KB → 16KB，可配置、可一键恢复 50KB            | 权威（accepted 2026-12-20）                | 留                               |
+| [spec/token-governance.md](spec/token-governance.md)                                                     | 上下文成本治理方案：四杠杆取舍、三档实测、约束落层               | 已实测（2026-12-20，量具可复跑）           | 留                               |
 | [prototypes/dispatch-doors-flow.html](prototypes/dispatch-doors-flow.html)                               | 派发与路由全景 = **spec**，决策的唯一出处                        | 权威（现行；改语义前先对质它）             | 留（AGENTS.md 硬规矩）           |
 | [prototypes/ptc-runtime-status.html](prototypes/ptc-runtime-status.html)                                 | ptc 运行时现状全景：运行链路 / 已做 / 未做                       | 已实测（随 PTC 改动同步维护）              | 留（站点 `public/status/`）      |
 | [prototypes/dispatch-engine-status.html](prototypes/dispatch-engine-status.html)                         | 子代理派发现状全景                                               | 已实测（随 dispatch 改动同步维护）         | 留（站点 `public/status/`）      |

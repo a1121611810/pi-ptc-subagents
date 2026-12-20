@@ -7,20 +7,24 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { renderToolResult } from "../../packages/output/dist/index.js";
 import {
+  DEFAULT_TRUNCATION_MAX_BYTES,
   RENDER_BOUNDS,
   TRUNCATION_HEAD_LINES,
   TRUNCATION_MAX_BYTES,
+  TRUNCATION_MAX_BYTES_ENV,
   TRUNCATION_MAX_LINES,
+  TRUNCATION_MAX_LINES_ENV,
   TRUNCATION_TAIL_LINES,
   applyAdr0015Truncation,
   renderModelValue,
+  resolveTruncationLimits,
   sanitizeText,
   stripAnsi,
   truncateLine,
 } from "../../packages/tui/dist/index.js";
 
 // 定长行：编号前缀 + 填充，行号唯一可寻，窗口断言靠逐字比对
-const line20 = (i: number) => `L${String(i).padStart(4, "0")}|` + "x".repeat(14); // 6+14=20 B
+const line6 = (i: number) => `L${String(i).padStart(4, "0")}|`; // 6 B
 const line100 = (i: number) => `L${String(i).padStart(4, "0")}|` + "y".repeat(114); // 6+114=120 B
 
 it("fulfilled：无日志时只有渲染后的完成值", () => {
@@ -65,7 +69,7 @@ it("临时文件清扫：首次截断删自家过期件、留新件、不碰别�
 });
 
 it("截断·纯行溢出：头尾两窗逐字保留，全文写盘", () => {
-  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 100 }, (_, i) => line20(i));
+  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 100 }, (_, i) => line6(i));
   const text = lines.join("\n");
   const r = renderToolResult({ status: "fulfilled", value: text, logs: [] } as never);
   expect(r.truncated).toBe(true);
@@ -81,7 +85,7 @@ it("截断·纯行溢出：头尾两窗逐字保留，全文写盘", () => {
 });
 
 it("截断·标记行：省略行范围与字节数独立计算", () => {
-  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 100 }, (_, i) => line20(i));
+  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 100 }, (_, i) => line6(i));
   const text = lines.join("\n");
   const r = renderToolResult({ status: "fulfilled", value: text, logs: [] } as never);
 
@@ -93,7 +97,7 @@ it("截断·标记行：省略行范围与字节数独立计算", () => {
 });
 
 it("截断·尾窗锚定：原文最后一行逐字保留", () => {
-  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 100 }, (_, i) => line20(i));
+  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 100 }, (_, i) => line6(i));
   const text = lines.join("\n");
   const r = renderToolResult({ status: "fulfilled", value: text, logs: [] } as never);
 
@@ -108,10 +112,11 @@ it("截断·行字节双溢出：交替收缩先动尾窗，尾窗尾部锚定",
   const text = lines.join("\n");
   const r = renderToolResult({ status: "fulfilled", value: text, logs: [] } as never);
 
-  // 独立推演（120B/行，MAX=51,200；slice(ceil(n/2)) 留 floor(n/2) 行）：(500,1500)→尾750→头250→尾375→头125=(125,375)
-  // 60,499B 仍超→尾187=(125,187) 37,751B 停。顺序写反则第三轮先动头 125→62 ⇒ 头窗断言红
-  const headLen = 125;
-  const tailLen = 187;
+  // 独立推演（120B/行，默认 MAX=16,384；slice(ceil(n/2)) 留 floor(n/2) 行）：
+  // (500,1500)→(250,750)→(125,375)→(62,187)→(31,93)=15,003B 停。
+  // 顺序写反则先动头 ⇒ 头窗断言红
+  const headLen = 31;
+  const tailLen = 93;
   const head = lines.slice(0, headLen);
   const tail = lines.slice(lines.length - tailLen);
   const droppedBytes = Buffer.byteLength(text) - Buffer.byteLength(head.concat(tail).join("\n"));
@@ -123,6 +128,86 @@ it("截断·行字节双溢出：交替收缩先动尾窗，尾窗尾部锚定",
   expect(keptLines.slice(headLen + 1)).toEqual(tail);
   expect(keptLines[keptLines.length - 1]).toBe(lines[lines.length - 1]);
   expect(Buffer.byteLength(r.text, "utf8")).toBeLessThanOrEqual(TRUNCATION_MAX_BYTES + 256);
+});
+
+it("截断·默认字节上限 16KB：20KB 单行被截断，全文可读回", () => {
+  expect(DEFAULT_TRUNCATION_MAX_BYTES).toBe(16 * 1024);
+  expect(TRUNCATION_MAX_BYTES).toBe(16 * 1024);
+  const text = "a".repeat(20 * 1024);
+  const r = renderToolResult({ status: "fulfilled", value: text, logs: [] } as never);
+  expect(r.truncated).toBe(true);
+  expect(r.text).not.toContain(text);
+  expect(r.text).toContain(`全文在 ${r.fullOutputPath}`);
+  expect(Buffer.byteLength(r.text, "utf8")).toBeLessThanOrEqual(DEFAULT_TRUNCATION_MAX_BYTES + 256);
+  expect(readFileSync(r.fullOutputPath as string, "utf8")).toBe(text);
+});
+
+it("截断·参数覆盖：50KB 行为可恢复且窗口与旧契约逐字一致", () => {
+  const twenty = "b".repeat(20 * 1024);
+  expect(applyAdr0015Truncation(twenty).truncated).toBe(true);
+  expect(applyAdr0015Truncation(twenty, { maxBytes: 50 * 1024 }).truncated).toBe(false);
+  const exact = "c".repeat(50 * 1024);
+  expect(applyAdr0015Truncation(exact, { maxBytes: 50 * 1024 }).truncated).toBe(false);
+  expect(applyAdr0015Truncation(exact + "c", { maxBytes: 50 * 1024 }).truncated).toBe(true);
+
+  // 50KB 下 120B/行 × 2001 行的旧窗口：头 125 / 尾 187（与 ADR-0027 的实测算例一致）
+  const lines = Array.from({ length: TRUNCATION_MAX_LINES + 1 }, (_, i) => line100(i));
+  const text = lines.join("\n");
+  const r = applyAdr0015Truncation(text, { maxBytes: 50 * 1024 });
+  const headLen = 125;
+  const tailLen = 187;
+  const head = lines.slice(0, headLen);
+  const tail = lines.slice(lines.length - tailLen);
+  const droppedBytes = Buffer.byteLength(text) - Buffer.byteLength(head.concat(tail).join("\n"));
+  const marker = `…（已截断：省略第 ${headLen + 1}–${lines.length - tailLen} 行 / ${droppedBytes} 字节，全文在 ${r.fullOutputPath}）`;
+  const kept = r.text.split("\n");
+  expect(kept.slice(0, headLen)).toEqual(head);
+  expect(kept[headLen]).toBe(marker);
+  expect(kept.slice(headLen + 1)).toEqual(tail);
+});
+
+it("截断·环境变量一键恢复 50KB，非法值退回 16KB 默认", () => {
+  const saved = process.env[TRUNCATION_MAX_BYTES_ENV];
+  try {
+    process.env[TRUNCATION_MAX_BYTES_ENV] = String(50 * 1024);
+    expect(resolveTruncationLimits().maxBytes).toBe(50 * 1024);
+    expect(applyAdr0015Truncation("d".repeat(20 * 1024)).truncated).toBe(false);
+    // 显式参数优先于环境变量
+    expect(applyAdr0015Truncation("d".repeat(20 * 1024), { maxBytes: 16 * 1024 }).truncated).toBe(
+      true,
+    );
+    for (const bad of ["0", "-1", "abc", "1.5", ""]) {
+      process.env[TRUNCATION_MAX_BYTES_ENV] = bad;
+      expect(resolveTruncationLimits().maxBytes, `bad=${bad}`).toBe(DEFAULT_TRUNCATION_MAX_BYTES);
+    }
+    delete process.env[TRUNCATION_MAX_BYTES_ENV];
+    expect(resolveTruncationLimits().maxBytes).toBe(DEFAULT_TRUNCATION_MAX_BYTES);
+  } finally {
+    if (saved === undefined) delete process.env[TRUNCATION_MAX_BYTES_ENV];
+    else process.env[TRUNCATION_MAX_BYTES_ENV] = saved;
+  }
+  expect(
+    resolveTruncationLimits(
+      {},
+      { [TRUNCATION_MAX_BYTES_ENV]: "8192", [TRUNCATION_MAX_LINES_ENV]: "400" },
+    ),
+  ).toEqual({ maxBytes: 8192, maxLines: 400 });
+});
+
+it("截断·行上限可配：头 1/4、尾 3/4 与标记范围跟着 maxLines 走", () => {
+  const lines = Array.from({ length: 7 }, (_, i) => `L${i}`);
+  const text = lines.join("\n");
+  const r = applyAdr0015Truncation(text, { maxLines: 4, maxBytes: 50 * 1024 });
+  expect(r.truncated).toBe(true);
+  const droppedBytes = Buffer.byteLength(text) - Buffer.byteLength("L0\nL4\nL5\nL6");
+  expect(r.text.split("\n")).toEqual([
+    "L0",
+    `…（已截断：省略第 2–4 行 / ${droppedBytes} 字节，全文在 ${r.fullOutputPath}）`,
+    "L4",
+    "L5",
+    "L6",
+  ]);
+  expect(readFileSync(r.fullOutputPath as string, "utf8")).toBe(text);
 });
 
 it("截断·巨行字节兜底：头 25%/尾 75% 切分，切点对齐 UTF-8 字符边界", () => {

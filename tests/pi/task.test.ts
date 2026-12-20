@@ -11,7 +11,7 @@
 //         否则 await 窗口里只剩引擎的 unref 定时器（node 22 判「event loop has already resolved」）。
 // 副作用 import：装一份假 pi 到 PATH（见 helpers/pi-harness.ts 的说明）
 import "../helpers/pi-harness.ts";
-import { existsSync, mkdtempSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -30,6 +30,7 @@ import { runPtcProgram } from "../../packages/ptc/src/index.ts";
 import {
   LIST_MAX_BYTES,
   LIST_MAX_LIMIT,
+  TASK_OUTPUT_TAIL_BYTES,
   compactedTaskReminder,
   readTaskOutput,
   taskListSnapshot,
@@ -501,6 +502,30 @@ describe("task-output", () => {
     );
     expect(view.text).toContain("已截断"); // 按截断契约截断并给路径
     expect(view.text).toContain("全文在"); // 截断尾注自带全文路径
+  });
+
+  it("截断契约：任务产出尾部窗口独立于截断上限（50KB，不随 16KB 缩小）", async () => {
+    const answer = "答".repeat(7000); // 21KB：超 16KB 截断上限，但在 50KB 尾部窗口内
+    const stream = childStream(answer);
+    let tailWindow = 0;
+    const view = await readTaskOutput(
+      {
+        outputSize: async () => Buffer.byteLength(stream, "utf8"),
+        readOutput: async () => stream,
+        readOutputTail: async (_id: string, max: number) => {
+          tailWindow = max;
+          return stream.slice(-max);
+        },
+      },
+      { id: "task-1", status: "succeeded", task: "汇总" } as never,
+    );
+    expect(tailWindow).toBe(TASK_OUTPUT_TAIL_BYTES);
+    expect(tailWindow).toBe(50 * 1024);
+    expect(view.output).toBeUndefined();
+    expect(view.text).toContain("已截断");
+    const match = view.text?.match(/全文在 (.+?)）/);
+    expect(match).toBeTruthy();
+    expect(readFileSync(match![1], "utf8")).toBe(answer);
   });
 });
 

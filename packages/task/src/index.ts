@@ -15,4 +15,9 @@ export {
   type TaskListQuery,
   type TaskListSnapshot,
 } from "./lifecycle.ts";
-export { readTaskOutput, type TaskOutputSource, type TaskOutputView } from "./output.ts";
+export {
+  readTaskOutput,
+  TASK_OUTPUT_TAIL_BYTES,
+  type TaskOutputSource,
+  type TaskOutputView,
+} from "./output.ts";
