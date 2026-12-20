@@ -41,7 +41,8 @@ floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版�
     `Literal`/`Array`/`Record`/`Integer`）**⇒ 零影响**；反过来纯 JSON Schema 的工具（含 MCP 工具）现在也吃
     同一套强制转换（数字字符串 → 数字、单值 → 数组）⇒ 只赚不亏
   - 扩展包可以自带 changelog：pi 读包 `package.json` 的 `pi.changelogPath` 或包根的 `CHANGELOG.md`，
-    更新后下次冷启动在「Extension Updates」里显示——**与我们自己的升级提示（widget 区）并行，不冲突**
+    更新后下次冷启动在「Extension Updates」里显示——**与我们自己的升级提示（widget 区）并行，不冲突**；
+    这一屏 2026-12-20 起按用户语言显示（markdown transformer + `CHANGELOG.zh-CN.md`，只换本包那段正文）
   - 其它新增（keybinding 提示函数、`ctx.ui.custom` 的 `blocked`、`Usage.cost.totalFromProvider`、
     `pi.exec()` 的 `maxBuffer`、自更新命令、GPT-6.1、渲染提速）**都不碰我们的面**
   - **系统提示词收紧**（pi 自称）⇒ 孩子系统提示词实测变短：1.4.0 是 4600 字符，1.5.0 是 4141 字符
@@ -49,11 +50,12 @@ floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版�
 - **1.5.1 / 1.5.2（2026-11-09 / 2026-11-10，本矩阵新增）**：现有扩展 API 面无破坏——详见下面「pi 1.5.1 / 1.5.2 适配」一节
   - 1.5.1 的 Breaking 是自定义 `GrepOperations.readFile` 不再用于 context 行；本仓没有实现这个回调，
     只经 `ctx.executeTool` 或 pi 工具工厂调用 ⇒ **零影响**。OpenAI 兼容请求的 `tools: []` 修正也不碰我们的面
-  - 新增的 Markdown transformer surface、auth shell 命令、缓存与 provider 变化均未接线，不追
+  - 新增的 Markdown transformer surface **2026-12-20 接了 changelog 面**（更新日志按用户语言显示，见下面「Markdown transformer」一条）；auth shell 命令、缓存与 provider 变化不碰我们的面
   - 1.5.2 只修「原工作目录已消失的会话」fork/import 与 Anthropic OAuth 版本头 ⇒ 与本包运行链路无关
 
 ## 硬约束（重写仍然成立的事实）
 
+- **Markdown transformer（2026-12-20 接）**：`pi.registerMarkdownTransformer(transformer, { messageTypes })` 自 pi 0.84.0 存在；`messageTypes` 选项自 1.5.1 支持，**旧 pi 忽略 options**（floor 0.86 也在）⇒ 守卫必须放在 transformer 第一行（`ctx.messageType !== "changelog"` 就原样返回）。本仓只用它做一件事：更新日志按用户语言显示（中文 locale 换本包段正文，别的包段与标题不动）
 - pi **无 unregisterTool**：撤工具 = 同名重注册 `exposure: "hidden"`（`registerTool` 是 Map.set）；声明集每个模型请求重算，下一 turn 才生效 → `/ptc off` 的同 turn 窗口靠 `dispatch()` 里的闸接（纵深防御）
 - factory 阶段的 `getAllTools()`/`getActiveTools()` 是 `notInitialized` 桩 → **注册必须发生在 `session_start`**（旧 ADR-0035）
 - `ctx.ui.notify` 在 `-p`/`json` 模式下是 no-op
@@ -359,7 +361,8 @@ pi 1.5.1 于 2026-11-09 发布，1.5.2 于 2026-11-10 发布。本轮仍按
 ### 静态比对（本机 1.5.0 vs 1.5.2 的包内 diff）
 
 - **现有扩展类型面无破坏**：`types.d.ts` 只新增可选的 Markdown transformer surface / options，
-  并修订 `ctx.ui.custom({ blocked })` 的注释；本仓未使用 Markdown transformer。既有
+  并修订 `ctx.ui.custom({ blocked })` 的注释；本仓 2026-12-20 起使用 Markdown transformer（只注册
+  `messageTypes: ["changelog"]`）。既有
   `ExtensionContext` / `ExtensionToolContext` / `ToolDefinition` / `setWidget` 签名未改。
 - **本仓使用的 CLI 旗标未变**：`dist/cli/args.js` 的唯一差异是 `auth` 帮助文案；
   `--no-mcp` / `--no-context-files` / `--mode json|rpc` / `-ne` / `-e` / `-p` / `--model` / `--tools` 不受影响。
