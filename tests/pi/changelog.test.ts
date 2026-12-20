@@ -9,6 +9,7 @@ import {
   localizeChangelogMarkdown,
   makeZhReader,
   parseZhSections,
+  readOwnZhChangelog,
   resolveLang,
 } from "../../packages/entry/dist/index.js";
 
@@ -128,6 +129,23 @@ it("缓存：读成功才缓存，读失败返回空表且下次能重试", () =
   expect(calls).toBe(2);
   reader();
   expect(calls, "成功的结果进缓存，不再读盘").toBe(2);
+});
+
+it("找不到包根时抛错且不缓存空表（包根恢复后下一次能重试）", () => {
+  // 找不到包根 ⇒ 抛错；返回空串会被 makeZhReader 当成「读成功」缓存成空表，之后不再重试
+  expect(() => readOwnZhChangelog("file:///nonexistent/pkg/dist/index.js")).toThrow();
+  // makeZhReader 接住抛错：本次回退空表（留英文），但不写缓存——包根恢复后下一次能读到
+  let attempts = 0;
+  let broken = true;
+  const reader = makeZhReader(() => {
+    attempts++;
+    if (broken) throw new Error("找不到包根");
+    return ZH_TEXT;
+  });
+  expect(reader().size, "读失败回退空表").toBe(0);
+  broken = false;
+  expect(reader().get("7.15.1"), "包根恢复后下一次要能重试").toContain("### 修复");
+  expect(attempts, "失败不该被缓存住").toBe(2);
 });
 
 it("transformer：非 changelog 面原样返回；英文 locale 逐字节不变", () => {

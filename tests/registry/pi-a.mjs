@@ -243,6 +243,26 @@ export default {
           kills: "缓存：读成功才缓存",
         },
         {
+          id: "changelog-lang.missing-package-root-returns-empty",
+          file: "packages/entry/src/changelog.ts",
+          from:
+            "  if (!root) {" +
+            String.fromCharCode(10) +
+            "    throw new Error(`pi-ptc-subagents 包根未找到，读不到 CHANGELOG.zh-CN.md（${bundleUrl}）`);" +
+            String.fromCharCode(10) +
+            "  }",
+          to:
+            "  if (!root) {" +
+            String.fromCharCode(10) +
+            '    return "";' +
+            String.fromCharCode(10) +
+            "  }",
+          why:
+            "找不到包根时返回空串 ⇒ makeZhReader 当成「读成功」缓存成空表，" +
+            "目录恢复后也不再重试（失败不写缓存那条性质破了）",
+          kills: "找不到包根时抛错且不缓存空表",
+        },
+        {
           id: "changelog-lang.transformer-keeps-english",
           file: "packages/entry/src/changelog.ts",
           from: "  return localizeChangelogMarkdown(markdown, zhSections(), OWN_PACKAGE_NAME);",

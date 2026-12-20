@@ -99,6 +99,7 @@ export {
   localizeChangelogMarkdown,
   makeZhReader,
   parseZhSections,
+  readOwnZhChangelog,
   resolveLang,
 } from "./changelog.ts";
 export type { ChangelogLang } from "./changelog.ts";

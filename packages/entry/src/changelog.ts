@@ -156,10 +156,17 @@ export function findPackageRoot(bundleUrl: string = import.meta.url): string | u
   return undefined;
 }
 
-/** 本包的中文更新日志正文；读不到返回空串（调用方据此回退英文）。 */
-export function readOwnZhChangelog(): string {
-  const root = findPackageRoot();
-  if (!root) return "";
+/**
+ * 本包的中文更新日志正文。
+ * 找不到包根就抛错——返回空串会被 makeZhReader 当成「读成功」缓存成空表，
+ * 目录恢复后也不再重试（失败不写缓存这条性质就破了）。
+ * 抛错由 makeZhReader 接住：本次回退英文，下一次重新找。
+ */
+export function readOwnZhChangelog(bundleUrl: string = import.meta.url): string {
+  const root = findPackageRoot(bundleUrl);
+  if (!root) {
+    throw new Error(`pi-ptc-subagents 包根未找到，读不到 CHANGELOG.zh-CN.md（${bundleUrl}）`);
+  }
   return readFileSync(join(root, "CHANGELOG.zh-CN.md"), "utf8");
 }
 
