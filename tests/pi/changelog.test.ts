@@ -291,6 +291,10 @@ it("一致性检查脚本：坏夹具能报红并点名", async () => {
     pkgVersion: "1.0.0",
   });
   expect(extraLink.some((p) => p.problem === "extra-link-in-zh:https://example.com/b")).toBe(true);
+  expect(
+    extraLink.find((p) => p.problem.startsWith("extra-link-in-zh:"))!.version,
+    "链接漂移的版本列写 -",
+  ).toBe("-");
   // 非中文小节标题
   const badHeading = mod.checkChangelogs({
     enText,
@@ -298,6 +302,7 @@ it("一致性检查脚本：坏夹具能报红并点名", async () => {
     pkgVersion: "1.0.0",
   });
   expect(badHeading.some((p) => p.problem === "bad-zh-heading:### 乱七八糟")).toBe(true);
+  expect(badHeading.find((p) => p.problem.startsWith("bad-zh-heading:"))!.version).toBe("-");
 });
 
 it("一致性检查脚本 CLI：坏输入退出码 1 并点名，干净输入退出码 0", () => {
@@ -319,7 +324,8 @@ it("一致性检查脚本 CLI：坏输入退出码 1 并点名，干净输入退
   const good = spawnSync(process.execPath, [script], { encoding: "utf8" });
   expect(good.status, good.stderr).toBe(0);
   expect(good.stdout).toContain("更新日志一致性检查通过");
-  writeFileSync(join(dir, "CHANGELOG.zh-CN.md"), goodZh.replace("`foo`", "`bar`"), "utf8");
+  // 只差一项：缺 foo token（bad 分支能测出「只要有问题就退 1」）
+  writeFileSync(join(dir, "CHANGELOG.zh-CN.md"), goodZh.replace("`foo`", "它"), "utf8");
   const bad = spawnSync(process.execPath, [script], { encoding: "utf8" });
   expect(bad.status, "坏输入的退出码必须是 1").toBe(1);
   expect(bad.stderr).toContain("更新日志一致性检查不通过");
