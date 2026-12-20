@@ -176,10 +176,124 @@ export default {
         {
           id: "upgrade-notice.verification-section-included",
           file: "packages/entry/src/upgrade-notice.ts",
-          from: 'const CHANGE_SECTIONS = ["Added", "Changed", "Fixed"];',
-          to: 'const CHANGE_SECTIONS = ["Added", "Changed", "Fixed", "Verification"];',
+          from: 'const CHANGE_SECTIONS = ["Added", "Changed", "Fixed", "新增", "变更", "修复"];',
+          to: 'const CHANGE_SECTIONS = ["Added", "Changed", "Fixed", "新增", "变更", "修复", "Verification"];',
           why: "Verification 段（测试结论）混进「变了什么」⇒ 提示里出现不相干的条目",
           kills: "CHANGELOG 解析",
+        },
+        {
+          id: "upgrade-notice.zh-missing-section-throws",
+          file: "packages/entry/src/upgrade-notice.ts",
+          from:
+            "  if (zh.length === 0 || !has(env.version) || !has(baseline)) {" +
+            String.fromCharCode(10) +
+            '    return { sections: enSections, lang: "en" };' +
+            String.fromCharCode(10) +
+            "  }",
+          to:
+            "  if (zh.length === 0 || !has(env.version) || !has(baseline)) {" +
+            String.fromCharCode(10) +
+            '    throw new Error("missing zh section");' +
+            String.fromCharCode(10) +
+            "  }",
+          why: "中文段缺失时抛错而不是回退英文 ⇒ 中文用户整条提示都没了（失败开放被打破）",
+          kills: "中文文件缺当前版本",
+        },
+      ],
+    },
+    {
+      id: "changelog-lang",
+      face: "pi",
+      probe: "tests/pi/changelog.test.ts",
+      mutants: [
+        {
+          id: "changelog-lang.lang-mapping-reversed",
+          file: "packages/entry/src/changelog.ts",
+          from: '  if (explicit.startsWith("zh")) return "zh";',
+          to: '  if (explicit.startsWith("zh")) return "en";',
+          why: "语言判定反转 ⇒ 中文用户看英文、英文用户看中文",
+          kills: "语言判定：显式开关最高",
+        },
+        {
+          id: "changelog-lang.own-section-match-loosened",
+          file: "packages/entry/src/changelog.ts",
+          from: "    if (title.startsWith(`## ${ownPrefix} `)) {",
+          to: '    if (title.startsWith(`## ${ownPrefix} `) || title.startsWith("## ")) {',
+          why: "本包匹配放宽 ⇒ 版本号撞车的别的包段也被换成中文正文（别的扩展的更新日志被我们改写）",
+          kills: "替换只动本包段",
+        },
+        {
+          id: "changelog-lang.failed-read-cached",
+          file: "packages/entry/src/changelog.ts",
+          from:
+            "    } catch {" +
+            String.fromCharCode(10) +
+            "      return new Map();" +
+            String.fromCharCode(10) +
+            "    }",
+          to:
+            "    } catch {" +
+            String.fromCharCode(10) +
+            "      cache = new Map();" +
+            String.fromCharCode(10) +
+            "      return cache;" +
+            String.fromCharCode(10) +
+            "    }",
+          why: "读盘失败也写进缓存 ⇒ 中文文件晚点就位后永远读不到（降级不可恢复）",
+          kills: "缓存：读成功才缓存",
+        },
+        {
+          id: "changelog-lang.empty-read-cached",
+          file: "packages/entry/src/changelog.ts",
+          from:
+            "    const sections = parseZhSections(text);" +
+            String.fromCharCode(10) +
+            '    const usable = [...sections.values()].some((body) => body.trim() !== "");' +
+            String.fromCharCode(10) +
+            "    if (!usable) return new Map();",
+          to: "    const sections = parseZhSections(text);",
+          why:
+            "空正文/无版本段也当「读成功」写进缓存 ⇒ 中文文件当时是空的（0 字节或纯空白）" +
+            "就永远读不到（和「读盘失败也写缓存」同一个洞）",
+          kills: "读到空正文不算成功",
+        },
+        {
+          id: "changelog-lang.missing-package-root-returns-empty",
+          file: "packages/entry/src/changelog.ts",
+          from:
+            "  if (!root) {" +
+            String.fromCharCode(10) +
+            "    throw new Error(`pi-ptc-subagents 包根未找到，读不到 CHANGELOG.zh-CN.md（${bundleUrl}）`);" +
+            String.fromCharCode(10) +
+            "  }",
+          to:
+            "  if (!root) {" +
+            String.fromCharCode(10) +
+            '    return "";' +
+            String.fromCharCode(10) +
+            "  }",
+          why:
+            "找不到包根时返回空串 ⇒ makeZhReader 当成「读成功」缓存成空表，" +
+            "目录恢复后也不再重试（失败不写缓存那条性质破了）",
+          kills: "找不到包根时抛错且不缓存空表",
+        },
+        {
+          id: "changelog-lang.transformer-keeps-english",
+          file: "packages/entry/src/changelog.ts",
+          from: "  return localizeChangelogMarkdown(markdown, zhSections(), OWN_PACKAGE_NAME);",
+          to: "  return markdown;",
+          why: "transformer 不换中文正文 ⇒ 中文用户看到的还是英文更新日志",
+          kills: "中文 locale 下只换本包段",
+        },
+        {
+          id: "changelog-lang.entry-not-registered",
+          file: "packages/entry/src/index.ts",
+          from:
+            '  pi.registerMarkdownTransformer(changelogTransformer, { messageTypes: ["changelog"] });' +
+            String.fromCharCode(10),
+          to: "",
+          why: "entry 不让 pi 挂 transformer ⇒ 真机更新面板永远英文（函数单测仍然全绿）",
+          kills: "entry 接线：transformer 挂到 changelog 面",
         },
       ],
     },

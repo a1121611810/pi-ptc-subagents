@@ -26,6 +26,7 @@
     "docs/routes/**/*.md",
     "skills/**/*.md",
     "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md",
     "README.md",
     "LICENSE"
   ],
@@ -42,7 +43,7 @@
     "check": "pnpm -r --filter=!@pi-ptc/website run check",
     "check:imports": "node scripts/check-artifact-imports.mjs",
     "lint": "oxlint",
-    "test": "pnpm run check:imports && node scripts/check-registry.mjs && vitest run --project pi --project output --project kimi --project standalone",
+    "test": "pnpm run check:imports && node scripts/check-registry.mjs && node scripts/changelog-check.mjs && vitest run --project pi --project output --project kimi --project standalone",
     "test:site": "pnpm --filter @pi-ptc/website run build && vitest run --project website",
     "test:bench": "vitest run --project bench",
     "test:live": "vitest run --project live",

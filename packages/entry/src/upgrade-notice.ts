@@ -1,14 +1,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { getAgentDir, type TerminalInputHandler } from "@earendil-works/pi-coding-agent";
 import { stripAnsi } from "@pi-ptc/tui";
+import {
+  OWN_PACKAGE_NAME,
+  findPackageRoot,
+  readPackageManifest,
+  resolveLang,
+  type ChangelogLang,
+} from "./changelog.ts";
 
-const PACKAGE_NAME = "pi-ptc-subagents";
+const PACKAGE_NAME = OWN_PACKAGE_NAME;
 const BULLET_LIMIT = 5;
 const SUMMARY_MAX = 200;
-/** Keep a Changelog 里只有这三段是"变了什么"；Verification/Compatibility 是测试与兼容矩阵，不是要点 */
-const CHANGE_SECTIONS = ["Added", "Changed", "Fixed"];
+/** Keep a Changelog 里只有这三段是"变了什么"；Verification/Compatibility 是测试与兼容矩阵，不是要点。
+ *  中文文件用同一套章节语义，只是标题换字：新增/变更/修复 算数，验证/兼容 不算。 */
+const CHANGE_SECTIONS = ["Added", "Changed", "Fixed", "新增", "变更", "修复"];
 
 export interface ChangelogSection {
   version: string;
@@ -37,6 +44,8 @@ export interface NoticeEnvironment {
   version: string;
   repository?: string;
   changelogPath: string;
+  /** 中文更新日志（可选）：没有或读不到就整条提示回退英文，不丢提示、不抛错 */
+  zhChangelogPath?: string;
   statePath: string;
 }
 
@@ -88,10 +97,13 @@ export function parseChangelog(text: string): ChangelogSection[] {
 /** bullet → 一行要点：粗体标题是作者自己的摘要，优先用它；否则取首句。列表项统一不带句点 */
 export function summarize(bullet: string): string {
   const title = /^\*\*(.+?)\*\*/.exec(bullet);
-  if (title) return truncate(stripMarkdown(title[1] ?? "").replace(/\.$/, ""));
-  const sentence = /(?<!\d)\.(?=\s)/.exec(bullet);
-  const head = sentence ? bullet.slice(0, sentence.index + 1) : bullet;
-  return truncate(stripMarkdown(head).replace(/\.$/, ""));
+  if (title) return truncate(stripMarkdown(title[1] ?? "").replace(/[.。]$/, ""));
+  // 英文按「句点 + 空白」断句（版本号里的点不算）；中文按句号断句
+  const en = /(?<!\d)\.(?=\s)/.exec(bullet);
+  const zh = /(?<!\d)。/.exec(bullet);
+  const cut = en && zh ? (en.index <= zh.index ? en : zh) : (en ?? zh);
+  const head = cut ? bullet.slice(0, cut.index + 1) : bullet;
+  return truncate(stripMarkdown(head).replace(/[.。]$/, ""));
 }
 
 /** (previous, current] 区间的要点，新版本在前 */
@@ -132,16 +144,39 @@ export function showUpgradeNotice(ctx: NoticeContext, environment?: NoticeEnviro
   if (baseline === undefined) return;
   // 先落状态再通知：写不进去就直接不显示——否则只读安装每次启动都刷同一条
   if (!writeSeenVersion(env.statePath, env.version)) return;
-  const bullets = pickBullets(sections, baseline, env.version);
+  // 中文 locale 走中文文件；中文文件读不到或缺版本段 ⇒ 整条提示回退英文（不丢提示、不抛错）
+  const localized = localizeSections(env, sections, baseline);
+  const bullets = pickBullets(localized.sections, baseline, env.version);
   deliver(
     ctx,
     compose(
       previousNumber === undefined ? undefined : previous,
       env.version,
       bullets,
-      changelogUrl(env.repository),
+      changelogUrl(env.repository, localized.lang),
+      localized.lang,
     ),
   );
+}
+
+/**
+ * 语言与正文的选择：中文 locale 且中文文件里当前版本与基线版本都在 ⇒ 用中文；
+ * 其余情况（英文 locale / 文件读不到 / 缺版本段）⇒ 整条提示回退英文。
+ */
+function localizeSections(
+  env: NoticeEnvironment,
+  enSections: ChangelogSection[],
+  baseline: string,
+): { sections: ChangelogSection[]; lang: ChangelogLang } {
+  if (resolveLang() !== "zh" || !env.zhChangelogPath) {
+    return { sections: enSections, lang: "en" };
+  }
+  const zh = parseChangelog(readText(env.zhChangelogPath));
+  const has = (version: string): boolean => zh.some((s) => s.version === version);
+  if (zh.length === 0 || !has(env.version) || !has(baseline)) {
+    return { sections: enSections, lang: "en" };
+  }
+  return { sections: zh, lang: "zh" };
 }
 
 /**
@@ -181,25 +216,15 @@ export interface InstalledPackage {
 export function findInstalledPackage(
   bundleUrl: string = import.meta.url,
 ): InstalledPackage | undefined {
-  for (const relative of ["..", "../../.."]) {
-    try {
-      const dir = fileURLToPath(new URL(`${relative}/`, bundleUrl)).replace(/[\\/]+$/, "");
-      const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
-        name?: string;
-        version?: string;
-        repository?: string | { url?: string };
-      };
-      if (pkg.name !== PACKAGE_NAME || !pkg.version) continue;
-      return {
-        dir,
-        version: pkg.version,
-        repository: typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url,
-      };
-    } catch {
-      // 下一个候选
-    }
-  }
-  return undefined;
+  const dir = findPackageRoot(bundleUrl);
+  if (!dir) return undefined;
+  const pkg = readPackageManifest(dir);
+  if (!pkg?.version) return undefined;
+  return {
+    dir,
+    version: pkg.version,
+    repository: typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url,
+  };
 }
 
 function resolveEnvironment(): NoticeEnvironment | undefined {
@@ -209,6 +234,7 @@ function resolveEnvironment(): NoticeEnvironment | undefined {
     version: pkg.version,
     repository: pkg.repository,
     changelogPath: join(pkg.dir, "CHANGELOG.md"),
+    zhChangelogPath: join(pkg.dir, "CHANGELOG.zh-CN.md"),
     statePath: join(getAgentDir(), PACKAGE_NAME, "last-seen-version.json"),
   };
 }
@@ -231,7 +257,19 @@ function compose(
   version: string,
   bullets: string[],
   url: string | undefined,
+  lang: ChangelogLang,
 ): string {
+  if (lang === "zh") {
+    const lines = [`${PACKAGE_NAME} ${version}`];
+    if (previous !== undefined) lines.push(`从 ${previous} 更新到 ${version}。`);
+    if (bullets.length > 0) {
+      lines.push("", "更新内容：");
+      for (const bullet of bullets.slice(0, BULLET_LIMIT)) lines.push(`- ${bullet}`);
+      if (bullets.length > BULLET_LIMIT) lines.push(`...还有 ${bullets.length - BULLET_LIMIT} 条`);
+    }
+    if (url) lines.push("", `更新日志：${url}`);
+    return lines.join("\n");
+  }
   const lines = [`${PACKAGE_NAME} ${version}`];
   if (previous !== undefined) lines.push(`Updated from ${previous}.`);
   if (bullets.length > 0) {
@@ -243,10 +281,11 @@ function compose(
   return lines.join("\n");
 }
 
-function changelogUrl(repository: string | undefined): string | undefined {
+function changelogUrl(repository: string | undefined, lang: ChangelogLang): string | undefined {
   if (!repository) return undefined;
   const url = repository.replace(/^git\+/, "").replace(/\.git$/, "");
-  return url.startsWith("https://github.com/") ? `${url}/blob/main/CHANGELOG.md` : undefined;
+  const file = lang === "zh" ? "CHANGELOG.zh-CN.md" : "CHANGELOG.md";
+  return url.startsWith("https://github.com/") ? `${url}/blob/main/${file}` : undefined;
 }
 
 function readSeenVersion(statePath: string): string | undefined {

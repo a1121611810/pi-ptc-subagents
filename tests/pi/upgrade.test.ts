@@ -6,7 +6,7 @@ import "../helpers/pi-harness.ts";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import {
   findInstalledPackage,
   parseChangelog,
@@ -76,6 +76,17 @@ const environment = (
   };
 };
 
+// 本机 locale 可能是中文：把升级提示的语言钉死成英文，这 17 条英文用例才与机器无关。
+// 中文用例各自临时设成 "zh"，用完恢复。
+const savedLang = process.env.PI_PTC_LANG;
+beforeAll(() => {
+  process.env.PI_PTC_LANG = "en";
+});
+afterAll(() => {
+  if (savedLang === undefined) delete process.env.PI_PTC_LANG;
+  else process.env.PI_PTC_LANG = savedLang;
+});
+
 const collector = (): { messages: string[]; ctx: unknown } => {
   const messages: string[] = [];
   return { messages, ctx: { hasUI: true, ui: { notify: (m: string) => messages.push(m) } } };
@@ -98,6 +109,18 @@ it("CHANGELOG 解析：版本段按文件顺序，只取 Added/Changed/Fixed", (
   expect(sections[0]!.bullets[0]!.startsWith("**Program-internal task output**")).toBe(true);
   // 换行的 bullet 接成一条
   expect(sections[0]!.bullets[0]).toContain("the prose answer a dispatched child wrote");
+});
+
+it("要点解析：段内说明段（不是 - 列表项）不会变成要点", () => {
+  const [section] = parseChangelog(`## [1.0.0] - 2026-01-01
+
+### Added
+
+This paragraph introduces the list.
+
+- Real bullet.
+`);
+  expect(section!.bullets, "只有 - 开头的行才算要点").toEqual(["Real bullet."]);
 });
 
 it("要点摘要：粗体标题优先，否则首句；链接压平、超长截断", () => {
@@ -338,6 +361,7 @@ const runSessionStart = async (ctx: unknown): Promise<{ previous: string | undef
       },
       registerTool: () => {},
       registerCommand: () => {},
+      registerMarkdownTransformer: () => {},
       getActiveTools: () => [] as string[],
       setActiveTools: () => {},
       getAllTools: () => [] as Array<{ name: string }>,
@@ -423,4 +447,113 @@ it("已安装包的定位：发布形态 <pkg>/dist/ 与开发形态仓库根都
   expect(self, "开发形态认不出仓库根").toBeDefined();
   const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   expect(self!.version).toBe(pkg.version);
+});
+
+// ── 中文 locale：同一套提示按中文显示 ─────────────────────────────────────────
+const ZH_CHANGELOG = `# 变更记录
+
+## [7.5.0] - 2026-11-01
+
+### 新增
+
+- **程序内取任务产出**（\`tools.task_output({ taskId })\`）：程序现在能取到孩子写下的散文答案。
+
+### 变更
+
+- **路由索引的 token 门禁现在量的是真实安装路径。** 它过去用一条短的相对路径。
+
+### 验证
+
+- 仓库测试：**144 通过，0 失败**。
+
+## [7.4.0] - 2026-11-01
+
+### 修复
+
+- 两个死导出被删掉了，过时的快照不再发布。
+`;
+
+/** 造一个带中文更新日志的安装环境（中文文件缺失时 zhPath 指向不存在的路径） */
+const zhEnvironment = (options: { zh?: "ok" | "missing" | "no-version" } = { zh: "ok" }) => {
+  const env = environment();
+  const dir = mkdtempSync(join(tmpdir(), "ptc-upgrade-zh-"));
+  const zhPath = join(dir, "CHANGELOG.zh-CN.md");
+  if (options.zh === "ok") {
+    writeFileSync(zhPath, ZH_CHANGELOG, "utf8");
+  } else if (options.zh === "no-version") {
+    // 只留 7.4.0 那一段 ⇒ 7.5.0 缺中文段，要回退英文
+    writeFileSync(zhPath, ZH_CHANGELOG.slice(ZH_CHANGELOG.indexOf("## [7.4.0]")), "utf8");
+  }
+  writeFileSync(env.statePath, JSON.stringify({ version: "7.4.0" }), "utf8");
+  return { ...env, zhChangelogPath: zhPath };
+};
+
+it("中文 locale：提示整段是中文，链接指向中文更新日志", () => {
+  process.env.PI_PTC_LANG = "zh";
+  const env = zhEnvironment();
+  const zh = collector();
+  showUpgradeNotice(zh.ctx as never, env);
+  expect(zh.messages.length).toBe(1);
+  const text = zh.messages[0]!;
+  expect(text.startsWith("pi-ptc-subagents 7.5.0\n从 7.4.0 更新到 7.5.0。")).toBe(true);
+  expect(text.includes("\n\n更新内容：\n- ")).toBe(true);
+  expect(text.includes("- 程序内取任务产出"), "要点来自中文文件").toBe(true);
+  expect(text.includes("- 路由索引的 token 门禁现在量的是真实安装路径")).toBe(true);
+  expect(
+    text.includes(
+      "更新日志：https://github.com/a1121611810/pi-ptc-subagents/blob/main/CHANGELOG.zh-CN.md",
+    ),
+  ).toBe(true);
+  // 验证段不是「变了什么」——不进要点
+  expect(text.includes("144 通过")).toBe(false);
+});
+
+it("中文 locale：中文文件读不到 ⇒ 整条提示回退英文，不丢提示不抛错", () => {
+  process.env.PI_PTC_LANG = "zh";
+  const env = zhEnvironment({ zh: "missing" });
+  const zh = collector();
+  showUpgradeNotice(zh.ctx as never, env);
+  expect(zh.messages.length, "回退也要给提示").toBe(1);
+  expect(zh.messages[0]!.includes("Updated from 7.4.0.")).toBe(true);
+  expect(zh.messages[0]!.includes("What's new:")).toBe(true);
+  expect(zh.messages[0]!.includes("更新内容：")).toBe(false);
+});
+
+it("中文 locale：中文文件缺当前版本 ⇒ 回退英文", () => {
+  process.env.PI_PTC_LANG = "zh";
+  const env = zhEnvironment({ zh: "no-version" });
+  const zh = collector();
+  showUpgradeNotice(zh.ctx as never, env);
+  expect(zh.messages.length).toBe(1);
+  expect(zh.messages[0]!.includes("Updated from 7.4.0.")).toBe(true);
+  expect(zh.messages[0]!.includes("更新内容：")).toBe(false);
+});
+
+it("英文 locale：输出与中文分支逐字不同，且仍是英文", () => {
+  process.env.PI_PTC_LANG = "en";
+  const env = zhEnvironment();
+  const en = collector();
+  showUpgradeNotice(en.ctx as never, env);
+  expect(en.messages.length).toBe(1);
+  expect(en.messages[0]!.includes("Updated from 7.4.0.")).toBe(true);
+  expect(en.messages[0]!.includes("What's new:")).toBe(true);
+  expect(en.messages[0]!.includes("更新内容：")).toBe(false);
+});
+
+it("中文 locale：单条要点也带「更新内容：」", () => {
+  process.env.PI_PTC_LANG = "zh";
+  const env = zhEnvironment();
+  writeFileSync(
+    env.zhChangelogPath!,
+    `${ZH_CHANGELOG}\n## [7.3.0] - 2026-11-01\n\n### 新增\n\n- 单条要点。\n`,
+    "utf8",
+  );
+  writeFileSync(env.statePath, JSON.stringify({ version: "7.3.0" }), "utf8");
+  const zh = collector();
+  showUpgradeNotice(zh.ctx as never, { ...env, version: "7.4.0" });
+  expect(zh.messages.length).toBe(1);
+  expect(
+    zh.messages[0]!.includes("\n\n更新内容：\n- 两个死导出被删掉了，过时的快照不再发布"),
+    "单条要点也要有「更新内容：」小节",
+  ).toBe(true);
 });

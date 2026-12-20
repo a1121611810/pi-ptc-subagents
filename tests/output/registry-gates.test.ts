@@ -108,6 +108,7 @@ it("机械点 6 工具 description 必须是 registry 的调用（行为断言�
           registered[def.name] = def;
         },
         registerCommand: () => {},
+        registerMarkdownTransformer: () => {},
         getActiveTools: () => [...active],
         setActiveTools: (names: string[]) => {
           active = [...names];

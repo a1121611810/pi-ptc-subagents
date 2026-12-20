@@ -103,3 +103,120 @@ ts	id	event	commit	hash	note	result
 2026-12-20T11:25:55Z	waived-packages-entry-src-task-binding-ts	waive	2854da2		只把启动时解析好的截断上限透传给 readTaskOutput（不读文件、不自己解析）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，pi 任务面接线由 tests/pi/truncation-config.test.ts 断言，故不另立性质行	waived
 2026-12-20T11:25:55Z	waived-packages-kimi-mcp-src-server-ts	waive	2854da2		启动时读 ~/.kimi-code/ptc.json 并解析截断上限（新增 readTruncationConfig：读文件 + try/catch 回退，文件缺失/坏 JSON/坏值都按缺省），把生效上限透传给 ptc_run_code；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，Kimi 面接线由 tests/kimi/truncation-config.test.ts 断言，故不另立性质行	waived
 2026-12-20T11:25:55Z	waived-packages-output-src-result-text-ts	waive	2854da2		renderToolResult 只接受调用方传入的截断上限并透传给 applyAdr0015Truncation（不读文件、不自己解析）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两面接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言，故不另立性质行	waived
+2026-12-20T13:39:58Z	changelog-lang-state	run	6764513	0371b48dd413fa29	exit 0, 0.8 s	holds
+2026-12-20T13:46:26Z	changelog-lang-state	retire	bf17d95		手写行：covers_hash 是文件 sha256 不是 100x 的 hashCovers 结果（verify status 报 stale）；level=targeted 不在枚举内；红跑文件头多写 # expected-red 行（readRedRun 判 header 截断）。改为用 100x verify add/run/mutate 按同 id 重新登记。	retired
+2026-12-20T13:46:26Z	changelog-lang-transition	retire	bf17d95		手写行：covers_hash 是文件 sha256 不是 100x 的 hashCovers 结果（verify status 报 stale）；level=targeted 不在枚举内；红跑文件头多写 # expected-red 行（readRedRun 判 header 截断）。改为用 100x verify add/run/mutate 按同 id 重新登记。	retired
+2026-12-20T13:46:26Z	changelog-lang-precondition	retire	bf17d95		手写行：covers_hash 是文件 sha256 不是 100x 的 hashCovers 结果（verify status 报 stale）；level=targeted 不在枚举内；红跑文件头多写 # expected-red 行（readRedRun 判 header 截断）。改为用 100x verify add/run/mutate 按同 id 重新登记。	retired
+2026-12-20T13:46:26Z	changelog-lang-postcondition	retire	bf17d95		手写行：covers_hash 是文件 sha256 不是 100x 的 hashCovers 结果（verify status 报 stale）；level=targeted 不在枚举内；红跑文件头多写 # expected-red 行（readRedRun 判 header 截断）。改为用 100x verify add/run/mutate 按同 id 重新登记。	retired
+2026-12-20T13:46:26Z	changelog-lang-invariant	retire	bf17d95		手写行：covers_hash 是文件 sha256 不是 100x 的 hashCovers 结果（verify status 报 stale）；level=targeted 不在枚举内；红跑文件头多写 # expected-red 行（readRedRun 判 header 截断）。改为用 100x verify add/run/mutate 按同 id 重新登记。	retired
+2026-12-20T13:46:26Z	changelog-lang-liveness	retire	bf17d95		手写行：covers_hash 是文件 sha256 不是 100x 的 hashCovers 结果（verify status 报 stale）；level=targeted 不在枚举内；红跑文件头多写 # expected-red 行（readRedRun 判 header 截断）。改为用 100x verify add/run/mutate 按同 id 重新登记。	retired
+2026-12-20T13:46:37Z	changelog-lang-state	add	dbd30ba	41f8e1e333f93f4f	语言解析结果只有 zh 或 en；解析后的中文 changelog 是 version → 非空正文的映射；transformer 接收 markdown 与 messageType	unchecked
+2026-12-20T13:46:37Z	changelog-lang-transition	add	dbd30ba	41f8e1e333f93f4f	成功读到中文文件后缓存映射并供后续复用；messageType 为 changelog 且 resolveLang() 为 zh 时，只把 pi-ptc-subagents 段正文换成对应版本中文；缺版本或读失败时不改原文	unchecked
+2026-12-20T13:46:37Z	changelog-lang-precondition	add	dbd30ba	41f8e1e333f93f4f	只处理 messageType === changelog 的 markdown；只认 ## pi-ptc-subagents 开头的段；语言判定输入是字符串	unchecked
+2026-12-20T13:46:37Z	changelog-lang-postcondition	add	dbd30ba	1249762888071851	zh 且该版本有中文时输出中文正文并保留原标题行；en 或该版本缺中文时输出与输入相同；升级提示在 zh 下为中文文案，en 下与改动前逐字节相同	unchecked
+2026-12-20T13:46:37Z	changelog-lang-invariant	add	dbd30ba	41f8e1e333f93f4f	不改标题行、版本号、日期；不动其他包与 pi 核心段；读失败/Intl 抛错/缺版本永不抛出；zh*（含 zh-TW/HK）→ zh，POSIX/C 环境变量跳过；失败不写入缓存	unchecked
+2026-12-20T13:46:37Z	changelog-lang-liveness	add	dbd30ba	41f8e1e333f93f4f	中文文件或包根在首次读失败后恢复时，下一次解析会重试并成功切换到中文（缓存只记成功结果）	unchecked
+2026-12-20T13:46:37Z	changelog-check-parity	add	dbd30ba	06507e0e8a448c7b	checkChangelogs 对版本集合、正文非空、行内代码 token、链接目标与中文小节标题都对齐的输入返回空问题表；任一项漂移都返回点名到版本或问题的问题	unchecked
+2026-12-20T13:46:39Z	changelog-lang-state	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.7 s	holds
+2026-12-20T13:46:40Z	changelog-lang-transition	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:46:41Z	changelog-lang-precondition	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:46:41Z	changelog-lang-postcondition	run	dbd30ba	1249762888071851	exit 0, 1.3 s	holds
+2026-12-20T13:46:43Z	changelog-lang-invariant	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:46:43Z	changelog-lang-liveness	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:46:44Z	changelog-check-parity	run	dbd30ba	06507e0e8a448c7b	exit 0, 0.6 s	holds
+2026-12-20T13:47:02Z	changelog-lang-state	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"语言解析结果只有 zh 或 en；解析后的中文 changelog 是 version → 非空正文的映射；transformer 接收 markdown 与 messageType","covers":"packages/entry/src/changelog.ts","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-lang-transition	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"成功读到中文文件后缓存映射并供后续复用；messageType 为 changelog 且 resolveLang() 为 zh 时，只把 pi-ptc-subagents 段正文换成对应版本中文；缺版本或读失败时不改原文","covers":"packages/entry/src/changelog.ts","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-lang-precondition	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"只处理 messageType === changelog 的 markdown；只认 ## pi-ptc-subagents 开头的段；语言判定输入是字符串","covers":"packages/entry/src/changelog.ts","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-lang-invariant	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"不改标题行、版本号、日期；不动其他包与 pi 核心段；读失败/Intl 抛错/缺版本永不抛出；zh*（含 zh-TW/HK）→ zh，POSIX/C 环境变量跳过；失败不写入缓存","covers":"packages/entry/src/changelog.ts","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-lang-liveness	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"中文文件或包根在首次读失败后恢复时，下一次解析会重试并成功切换到中文（缓存只记成功结果）","covers":"packages/entry/src/changelog.ts","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-check-parity	amend	dbd30ba	06507e0e8a448c7b	was {"property":"checkChangelogs 对版本集合、正文非空、行内代码 token、链接目标与中文小节标题都对齐的输入返回空问题表；任一项漂移都返回点名到版本或问题的问题","covers":"scripts/changelog-check.mjs","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-lang-postcondition	amend	dbd30ba	1249762888071851	was {"property":"zh 且该版本有中文时输出中文正文并保留原标题行；en 或该版本缺中文时输出与输入相同；升级提示在 zh 下为中文文案，en 下与改动前逐字节相同","covers":"packages/entry/src/upgrade-notice.ts","command":"pnpm --filter @pi-ptc/entry run build && pnpm exec vitest run --project pi tests/pi/upgrade.test.ts","level":"sampled"} evidence: verify mutate 的副本里 node_modules 是符号链接，pnpm run 报 ERR_PNPM_UNSAFE_TASK_RUN_STATE_PATH 拒绝执行；改走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:02Z	changelog-lang-state	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:03Z	changelog-lang-transition	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:03Z	changelog-lang-precondition	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:47:04Z	changelog-lang-postcondition	run	dbd30ba	1249762888071851	exit 0, 1.2 s	holds
+2026-12-20T13:47:05Z	changelog-lang-invariant	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:47:06Z	changelog-lang-liveness	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:06Z	changelog-check-parity	run	dbd30ba	06507e0e8a448c7b	exit 0, 0.5 s	holds
+2026-12-20T13:47:35Z	changelog-lang-state	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"语言解析结果只有 zh 或 en；解析后的中文 changelog 是 version → 非空正文的映射；transformer 接收 markdown 与 messageType","covers":"packages/entry/src/changelog.ts","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:35Z	changelog-lang-transition	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"成功读到中文文件后缓存映射并供后续复用；messageType 为 changelog 且 resolveLang() 为 zh 时，只把 pi-ptc-subagents 段正文换成对应版本中文；缺版本或读失败时不改原文","covers":"packages/entry/src/changelog.ts","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:35Z	changelog-lang-precondition	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"只处理 messageType === changelog 的 markdown；只认 ## pi-ptc-subagents 开头的段；语言判定输入是字符串","covers":"packages/entry/src/changelog.ts","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:35Z	changelog-lang-invariant	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"不改标题行、版本号、日期；不动其他包与 pi 核心段；读失败/Intl 抛错/缺版本永不抛出；zh*（含 zh-TW/HK）→ zh，POSIX/C 环境变量跳过；失败不写入缓存","covers":"packages/entry/src/changelog.ts","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:36Z	changelog-lang-liveness	amend	dbd30ba	41f8e1e333f93f4f	was {"property":"中文文件或包根在首次读失败后恢复时，下一次解析会重试并成功切换到中文（缓存只记成功结果）","covers":"packages/entry/src/changelog.ts","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:36Z	changelog-check-parity	amend	dbd30ba	06507e0e8a448c7b	was {"property":"checkChangelogs 对版本集合、正文非空、行内代码 token、链接目标与中文小节标题都对齐的输入返回空问题表；任一项漂移都返回点名到版本或问题的问题","covers":"scripts/changelog-check.mjs","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:36Z	changelog-lang-postcondition	amend	dbd30ba	1249762888071851	was {"property":"zh 且该版本有中文时输出中文正文并保留原标题行；en 或该版本缺中文时输出与输入相同；升级提示在 zh 下为中文文案，en 下与改动前逐字节相同","covers":"packages/entry/src/upgrade-notice.ts","command":"(cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/upgrade.test.ts","level":"sampled"} evidence: verify mutate 的副本只链了根 node_modules，packages/entry/node_modules（typebox 所在）缺失 ⇒ 补一条指向真仓的链接；构建与测试仍走 rolldown/vitest 的 node 入口，检查内容不变	unchecked
+2026-12-20T13:47:36Z	changelog-lang-state	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:36Z	changelog-lang-transition	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:37Z	changelog-lang-precondition	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:37Z	changelog-lang-postcondition	run	dbd30ba	1249762888071851	exit 0, 0.7 s	holds
+2026-12-20T13:47:38Z	changelog-lang-invariant	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:39Z	changelog-lang-liveness	run	dbd30ba	41f8e1e333f93f4f	exit 0, 0.5 s	holds
+2026-12-20T13:47:39Z	changelog-check-parity	run	dbd30ba	06507e0e8a448c7b	exit 0, 0.5 s	holds
+2026-12-20T13:47:53Z	changelog-lang-state	mutate	dbd30ba	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 1. Report in verify/mutation/changelog-lang-state.txt	killed 19 of 20
+2026-12-20T13:48:08Z	changelog-lang-transition	mutate	dbd30ba	41f8e1e333f93f4f	killed 17, survived 3, invalid 0. 20 planted of 185 possible, seed 2. Report in verify/mutation/changelog-lang-transition.txt	killed 17 of 20
+2026-12-20T13:48:20Z	changelog-lang-precondition	mutate	dbd30ba	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 3. Report in verify/mutation/changelog-lang-precondition.txt	killed 19 of 20
+2026-12-20T13:48:33Z	changelog-lang-invariant	mutate	dbd30ba	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 4. Report in verify/mutation/changelog-lang-invariant.txt	killed 19 of 20
+2026-12-20T13:48:44Z	changelog-lang-liveness	mutate	dbd30ba	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 5. Report in verify/mutation/changelog-lang-liveness.txt	killed 19 of 20
+2026-12-20T13:49:12Z	changelog-lang-postcondition	mutate	dbd30ba	1249762888071851	killed 14, survived 6, invalid 0. 20 planted of 322 possible, seed 1. Report in verify/mutation/changelog-lang-postcondition.txt	killed 14 of 20
+2026-12-20T13:49:25Z	changelog-check-parity	mutate	dbd30ba	06507e0e8a448c7b	killed 7, survived 13, invalid 0. 20 planted of 110 possible, seed 1. Report in verify/mutation/changelog-check-parity.txt	killed 7 of 20
+2026-12-20T13:50:55Z	changelog-check-parity	mutate	8cda14b	06507e0e8a448c7b	killed 14, survived 6, invalid 0. 20 planted of 110 possible, seed 1. Report in verify/mutation/changelog-check-parity.txt	killed 14 of 20
+2026-12-20T13:51:11Z	changelog-check-parity	mutate	8cda14b	06507e0e8a448c7b	killed 5, survived 5, invalid 0. 10 planted of 13 possible, seed 7. Report in verify/mutation/changelog-check-parity.txt	killed 5 of 10
+2026-12-20T13:51:24Z	changelog-check-parity	mutate	21eddfa	06507e0e8a448c7b	killed 19, survived 1, invalid 0. 20 planted of 110 possible, seed 1. Report in verify/mutation/changelog-check-parity.txt	killed 19 of 20
+2026-12-20T13:51:30Z	changelog-lang-state	mutate	21eddfa	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 1. Report in verify/mutation/changelog-lang-state.txt	killed 19 of 20
+2026-12-20T13:51:35Z	changelog-lang-transition	mutate	21eddfa	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 1. Report in verify/mutation/changelog-lang-transition.txt	killed 19 of 20
+2026-12-20T13:51:40Z	changelog-lang-precondition	mutate	21eddfa	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 1. Report in verify/mutation/changelog-lang-precondition.txt	killed 19 of 20
+2026-12-20T13:51:48Z	changelog-lang-postcondition	mutate	21eddfa	1249762888071851	killed 16, survived 4, invalid 0. 20 planted of 322 possible, seed 1. Report in verify/mutation/changelog-lang-postcondition.txt	killed 16 of 20
+2026-12-20T13:51:53Z	changelog-lang-invariant	mutate	21eddfa	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 1. Report in verify/mutation/changelog-lang-invariant.txt	killed 19 of 20
+2026-12-20T13:51:58Z	changelog-lang-liveness	mutate	21eddfa	41f8e1e333f93f4f	killed 19, survived 1, invalid 0. 20 planted of 185 possible, seed 1. Report in verify/mutation/changelog-lang-liveness.txt	killed 19 of 20
+2026-12-20T13:52:00Z	changelog-lang-state	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.7 s	holds
+2026-12-20T13:52:01Z	changelog-lang-transition	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:52:01Z	changelog-lang-precondition	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:52:02Z	changelog-lang-postcondition	run	21eddfa	1249762888071851	exit 0, 0.6 s	holds
+2026-12-20T13:52:03Z	changelog-lang-invariant	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:52:03Z	changelog-lang-liveness	run	21eddfa	41f8e1e333f93f4f	exit 0, 0.6 s	holds
+2026-12-20T13:52:04Z	changelog-check-parity	run	21eddfa	06507e0e8a448c7b	exit 0, 0.6 s	holds
+2026-12-20T14:43:58Z	changelog-lang-state	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:43:59Z	changelog-lang-transition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.6 s	holds
+2026-12-20T14:43:59Z	changelog-lang-precondition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.6 s	holds
+2026-12-20T14:44:00Z	changelog-lang-invariant	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:00Z	changelog-lang-liveness	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:03Z	changelog-lang-state	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-transition	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-precondition	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-invariant	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:03Z	changelog-lang-liveness	sync	3c77692	9a70e519f4dfa13a	makeZhReader 增加空正文/无版本段不算读成功、不写缓存（空表不进缓存，恢复后重试）	holds
+2026-12-20T14:44:04Z	changelog-lang-state	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:05Z	changelog-lang-transition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:05Z	changelog-lang-precondition	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:06Z	changelog-lang-invariant	run	3c77692	9a70e519f4dfa13a	exit 0, 0.6 s	holds
+2026-12-20T14:44:07Z	changelog-lang-liveness	run	3c77692	9a70e519f4dfa13a	exit 0, 0.5 s	holds
+2026-12-20T14:44:14Z	changelog-lang-state	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-state.txt	killed 18 of 20
+2026-12-20T14:44:19Z	changelog-lang-transition	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-transition.txt	killed 18 of 20
+2026-12-20T14:44:24Z	changelog-lang-precondition	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-precondition.txt	killed 18 of 20
+2026-12-20T14:44:29Z	changelog-lang-invariant	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-invariant.txt	killed 18 of 20
+2026-12-20T14:44:34Z	changelog-lang-liveness	mutate	3c77692	9a70e519f4dfa13a	killed 18, survived 2, invalid 0. 20 planted of 196 possible, seed 1. Report in verify/mutation/changelog-lang-liveness.txt	killed 18 of 20
+2026-12-20T14:45:39Z	changelog-lang-state	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:39Z	changelog-lang-transition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:40Z	changelog-lang-precondition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:41Z	changelog-lang-invariant	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:41Z	changelog-lang-liveness	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:43Z	changelog-lang-state	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:44Z	changelog-lang-state	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:44Z	changelog-lang-transition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:44Z	changelog-lang-transition	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:44Z	changelog-lang-precondition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:45Z	changelog-lang-precondition	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:45Z	changelog-lang-invariant	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:46Z	changelog-lang-invariant	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:46Z	changelog-lang-liveness	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:46Z	changelog-lang-liveness	sync	9bba7d8	f53ec220c02fdaa1	空正文/无版本段不算读成功、不写缓存；守卫收成 usable 单一判据（去掉冗余 sections.size 与 trim 预判）	holds
+2026-12-20T14:45:48Z	changelog-lang-state	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:48Z	changelog-lang-transition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:49Z	changelog-lang-precondition	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.5 s	holds
+2026-12-20T14:45:49Z	changelog-lang-invariant	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:50Z	changelog-lang-liveness	run	9bba7d8	f53ec220c02fdaa1	exit 0, 0.6 s	holds
+2026-12-20T14:45:57Z	changelog-lang-state	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-state.txt	killed 19 of 20
+2026-12-20T14:46:02Z	changelog-lang-transition	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-transition.txt	killed 19 of 20
+2026-12-20T14:46:07Z	changelog-lang-precondition	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-precondition.txt	killed 19 of 20
+2026-12-20T14:46:12Z	changelog-lang-invariant	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-invariant.txt	killed 19 of 20
+2026-12-20T14:46:17Z	changelog-lang-liveness	mutate	9bba7d8	f53ec220c02fdaa1	killed 19, survived 1, invalid 0. 20 planted of 188 possible, seed 1. Report in verify/mutation/changelog-lang-liveness.txt	killed 19 of 20

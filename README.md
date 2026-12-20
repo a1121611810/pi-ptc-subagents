@@ -203,6 +203,16 @@ Requires Node ≥ 22.19.
   Use them as a one-shot switch for a task where mocked runs have actually misled you,
   and watch the token bill rather than expecting a quality jump.
 
+### Changelog language
+
+The changelog and the "what's new" notice follow the user's language: a `zh*` locale
+(zh, zh-TW, zh-HK, …) shows Chinese, everything else shows English. Set
+`PI_PTC_LANG=zh` or `PI_PTC_LANG=en` to override it; otherwise the locale is taken
+from `LC_ALL` → `LC_MESSAGES` → `LANG` (empty and `C`/`POSIX`/`C.UTF-8` are
+skipped) and finally the host's `Intl` locale. The Chinese text ships as
+`CHANGELOG.zh-CN.md` inside the installed package — if that file or a version
+section is missing, the English changelog is shown instead.
+
 ### Truncation budget
 
 Tool results are truncated before they enter the model's context: **default 16KB or

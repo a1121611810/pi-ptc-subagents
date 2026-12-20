@@ -1,0 +1,114 @@
+# made by 100x verify mutate
+# command: real=$(dirname "$(cd node_modules && pwd -P)"); [ -e packages/entry/node_modules ] || ln -s "$real/packages/entry/node_modules" packages/entry/node_modules; (cd packages/entry && ../../node_modules/.bin/rolldown -c) && node node_modules/vitest/vitest.mjs run --project pi tests/pi/changelog.test.ts
+# defect: packages/entry/src/changelog.ts:35 word: "zh" becomes "pi-ptc-subagents"
+# exit: 1
+# digest: 26db77338fbe83cf
+FAIL  changelog-lang-transition. a planted defect made the check fail at packages/entry/src/changelog.ts:35: word: "zh" becomes "pi-ptc-subagents" (exit 1)
+<DIR>/ptc/cli.js.map     asset │ size:   4.52 kB
+<DIR>/worker.js.map      asset │ size:  12.89 kB
+<DIR>/ptc-engine.js.map  asset │ size:  34.15 kB
+<DIR>/index.js.map       asset │ size: 375.68 kB
+<DIR>/ptc/index.js       chunk │ size:   0.13 kB
+<DIR>/ptc/cli.js         chunk │ size:   1.58 kB
+<DIR>/worker.js          chunk │ size:   4.67 kB
+<DIR>/ptc-engine.js      chunk │ size:   7.28 kB
+<DIR>/index.js           chunk │ size:  80.93 kB
+
+✔ rolldown v1.2.15 Finished in 23.34 ms
+
+ RUN  v5.1.0 <project>
+
+ ❯ |pi| tests/pi/changelog.test.ts (15 tests | 3 failed) 71ms
+   × 语言判定：显式开关最高，其余值忽略 4ms
+   × transformer：中文 locale 下只换本包段 5ms
+   × entry 接线：transformer 挂到 changelog 面，其它面原样 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > 语言判定：显式开关最高，其余值忽略
+AssertionError: expected 'en' to be 'zh' // Object.is equality
+
+Expected: "zh"
+Received: "en"
+
+ ❯ tests/pi/changelog.test.ts:64:55
+     62|
+     63| it("语言判定：显式开关最高，其余值忽略", () => {
+     64|   expect(resolveLang({ PI_PTC_LANG: "zh" }, "en-US")).toBe("zh");
+       |                                                       ^
+     65|   expect(resolveLang({ PI_PTC_LANG: "ZH-Hans" }, "en-US")).toBe("zh");
+     66|   expect(resolveLang({ PI_PTC_LANG: "en" }, "zh-CN")).toBe("en");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > transformer：中文 locale 下只换本包段
+AssertionError: expected '# Changelog\n\n## pi-ptc-subagents [7…' to contain '- **官方 DeepSeek OCR 工具不再把「什么都没识别出来」当成…'
+
+- Expected
++ Received
+
+- - **官方 DeepSeek OCR 工具不再把「什么都没识别出来」当成成功。** 官方端点有时会回 HTTP 200，
++ # Changelog
++
++ ## pi-ptc-subagents [7.15.1] - 2026-11-15
++
++ ### Fixed
++
++ - **The official OCR tool no longer reports "nothing was recognised" as a success.**
++   The official endpoint sometimes answers HTTP 200 while recognising no text at all.
++
++ ## other-package [7.15.1] - 2026-10-01
++
++ ### Fixed
++
++ - **Some other package change.** Nothing to do with us.
++
+
+ ❯ tests/pi/changelog.test.ts:200:15
+    198|   // 真的换成了仓库里那份中文正文
+    199|   const zh = readFileSync(new URL("../../CHANGELOG.zh-CN.md", import.m…
+    200|   expect(out).toContain(parseZhSections(zh).get("7.15.1")!.split("\n")…
+       |               ^
+    201| });
+    202|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |pi| tests/pi/changelog.test.ts > entry 接线：transformer 挂到 changelog 面，其它面原样
+AssertionError: expected '# Changelog\n\n## pi-ptc-subagents [7…' to contain '官方 DeepSeek OCR 工具不再把'
+
+- Expected
++ Received
+
+- 官方 DeepSeek OCR 工具不再把
++ # Changelog
++
++ ## pi-ptc-subagents [7.15.1] - 2026-11-15
++
++ ### Fixed
++
++ - **The official OCR tool no longer reports "nothing was recognised" as a success.**
++   The official endpoint sometimes answers HTTP 200 while recognising no text at all.
++
++ ## other-package [7.15.1] - 2026-10-01
++
++ ### Fixed
++
++ - **Some other package change.** Nothing to do with us.
++
+
+ ❯ tests/pi/changelog.test.ts:229:64
+    227|   process.env.PI_PTC_LANG = "zh";
+    228|   const transform = calls[0]!.transformer;
+    229|   expect(transform(EN_MARKDOWN, { messageType: "changelog" })).toConta…
+       |                                                                ^
+    230|     "官方 DeepSeek OCR 工具不再把",
+    231|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 12 passed (15)
+   Start at  22:45:59
+   Duration  539ms (import 66%, transform 18%, tests 15%)

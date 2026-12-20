@@ -53,6 +53,7 @@ import {
 import { createWebDsSearchTool } from "./web-ds-search-tool.ts";
 import { createDocDsOcrTool } from "./doc-ds-ocr-tool.ts";
 import { showUpgradeNotice } from "./upgrade-notice.ts";
+import { changelogTransformer } from "./changelog.ts";
 import { WorkerPool, spawnPtcWorker, type BindingTable } from "@pi-ptc/ptc";
 import { createPtcRunCodeTool, createPtcWorkflowTool } from "./ptc-tools.ts";
 import { KNOWN_BINDING_NAMES, resolveBindingNames } from "./ptc-bindings.ts";
@@ -91,6 +92,17 @@ export {
   summarize,
   versionNumber,
 } from "./upgrade-notice.ts";
+export {
+  OWN_PACKAGE_NAME,
+  changelogTransformer,
+  findPackageRoot,
+  localizeChangelogMarkdown,
+  makeZhReader,
+  parseZhSections,
+  readOwnZhChangelog,
+  resolveLang,
+} from "./changelog.ts";
+export type { ChangelogLang } from "./changelog.ts";
 export type {
   CreateTaskResult,
   DispatchOutcome,
@@ -166,6 +178,10 @@ function resolvePiVersion(): string | undefined {
 
 // pi 版本能力矩阵与 <0.99.0 floor 的运行时差异：docs/pi-version-matrix.md
 export default function piPtcEntry(pi: ExtensionAPI): void {
+  // 更新面板按语言显示：只读 changelog 面；旧 pi 忽略 options ⇒ ctx 守卫让它原样返回。
+  // 中文文件读不到时 transformer 内部静默降级留英文，不抛 ⇒ 照常注册。
+  pi.registerMarkdownTransformer(changelogTransformer, { messageTypes: ["changelog"] });
+
   // 旧 ADR-0035：注册发生在 session_start——此刻 getActiveTools() 可用且 trust 已应用；factory 阶段它们是 throw 的桩
   pi.on("session_start", (_event, ctx) => {
     // 子代理进程（depth>0）：只注册 child_report 工具（旧 ADR-0032 工具通道），不做任何宿主侧装配
