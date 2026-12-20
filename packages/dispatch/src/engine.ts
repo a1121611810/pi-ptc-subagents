@@ -158,7 +158,7 @@ const DEFAULT_STOP_GRACE_MS = 5_000;
 // 审计 F2：stdout 尾部上限（stderr 同款思路，child-process.ts）。留尾的理由：报告/usage 在 JSONL 流尾部
 const STDOUT_KEEP_CHARS = 16 * 1024 * 1024;
 
-// 决策 29：终态痕迹容量边界——超过即按 (finishedAt, taskId) 最老先出挤掉（内存 + 磁盘同步）
+// 决策 29：终态痕迹容量边界——超过即按 (finishedAt, 提交序) 最老先出挤掉（内存 + 磁盘同步）
 const DEFAULT_TERMINAL_RECORD_KEEP = 500;
 const DEFAULT_ARCHIVE_TTL_DAYS = 30;
 // boot 单次归档 TTL 清理上限：历史遗留的巨型 archive 不拖住本次启动，剩下的下轮收

@@ -46,6 +46,9 @@ export class TaskRegistry {
   readonly #records = new Map<string, TaskRecord>();
   #writeTail: Promise<unknown> = Promise.resolve();
   readonly #listeners: Array<(next: TaskRecord, prev: TaskRecord | null) => void>;
+  // 决策 29：提交序是淘汰平局的唯一裁决——派发序即淘汰序，不受 taskId 字典序干扰
+  #submissionSeq = 0;
+  readonly #submittedAt = new Map<string, number>();
 
   constructor(listener?: (next: TaskRecord, prev: TaskRecord | null) => void) {
     this.#listeners = listener ? [listener] : [];
@@ -67,7 +70,7 @@ export class TaskRegistry {
     return [...this.#records.values()];
   }
 
-  /** 决策 29：终态痕迹容量边界——按 (finishedAt, taskId) 最老先出挤掉，返回被挤掉的 id；纯内存操作，删文件归引擎 */
+  /** 决策 29：终态痕迹容量边界——按 (finishedAt, 提交序) 最老先出挤掉，返回被挤掉的 id；纯内存操作，删文件归引擎 */
   evictTerminal(keep: number): string[] {
     const terminal: TaskRecord[] = [];
     for (const record of this.#records.values()) {
@@ -75,10 +78,14 @@ export class TaskRegistry {
     }
     terminal.sort(
       (a, b) =>
-        (a.finishedAt ?? 0) - (b.finishedAt ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+        (a.finishedAt ?? 0) - (b.finishedAt ?? 0) ||
+        (this.#submittedAt.get(a.id) ?? 0) - (this.#submittedAt.get(b.id) ?? 0),
     );
     const evicted = terminal.slice(0, Math.max(0, terminal.length - keep));
-    for (const record of evicted) this.#records.delete(record.id);
+    for (const record of evicted) {
+      this.#records.delete(record.id);
+      this.#submittedAt.delete(record.id);
+    }
     return evicted.map((record) => record.id);
   }
 
@@ -97,6 +104,7 @@ export class TaskRegistry {
         if (this.#records.has(command.record.id))
           throw new Error(`duplicate task id ${command.record.id}`);
         this.#records.set(command.record.id, command.record);
+        this.#submittedAt.set(command.record.id, this.#submissionSeq++);
         this.#emit(command.record, null);
         return { record: command.record, fromStatus: null, changed: true };
       }

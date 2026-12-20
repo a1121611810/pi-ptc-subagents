@@ -668,12 +668,12 @@ describe("trace-capacity", () => {
     expect(registry.get("t4")).toBeDefined();
   });
 
-  it("平局确定性：同 finishedAt 时按 taskId 字典序成全局全序", async () => {
+  it("平局确定性：同 finishedAt 时按提交序成全局全序", async () => {
     const registry = new TaskRegistry();
     const rec = (id: string) => ({ id, status: "succeeded", task: id, finishedAt: 1000 });
     await registry.submit({ kind: "spawn", record: rec("b-id") as never });
     await registry.submit({ kind: "spawn", record: rec("a-id") as never });
     await registry.submit({ kind: "spawn", record: rec("c-id") as never });
-    expect(registry.evictTerminal(2)).toEqual(["a-id"]);
+    expect(registry.evictTerminal(2)).toEqual(["b-id"]);
   });
 });
