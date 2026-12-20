@@ -13,9 +13,10 @@
 //      与产品实现的一致性由 tests/output/truncation-sweep.test.ts 逐字对拍。
 //
 // 语料只读；不写回、不拷贝会话原文。
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const LIMITS = [8 * 1024, 16 * 1024, 50 * 1024];
 export const MAX_LINES = 2000;
@@ -26,6 +27,9 @@ export const FAKE_FULL_PATH = join(
   tmpdir(),
   "pi-ptc-output-00000000-0000-0000-0000-000000000000.txt",
 );
+
+export const displaySessionDir = (dir) =>
+  dir.startsWith(homedir()) ? `~${dir.slice(homedir().length)}` : dir;
 
 // ── 与 packages/tui/src/truncate.ts 同一算法（可调上限）──────────────────────
 
@@ -523,7 +527,7 @@ export function sweepCorpus(docs, limits = LIMITS, sessionDir = "") {
   return {
     meta: {
       generatedAt: new Date().toISOString(),
-      sessionsDir: sessionDir,
+      sessionsDir: displaySessionDir(sessionDir),
       limits,
     },
     corpus: totals,
@@ -559,8 +563,9 @@ function parseArgs(argv) {
 
 const num = (value) => Math.round(value).toLocaleString("en-US");
 const pct = (value) => {
-  const rounded = Math.abs(value * 100) < 0.05 ? 0 : value * 100;
-  return `${rounded.toFixed(1)}%`;
+  const percent = value * 100;
+  if (Math.abs(percent) < 0.05) return percent < 0 ? "-0.0%" : "0.0%";
+  return `${percent.toFixed(1)}%`;
 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)}KB`;
 const CJK =
@@ -581,7 +586,7 @@ function formatReport(report) {
     `语料：${c.sessions} 会话 · ${c.turns} 轮 · ${num(c.results)} 条在链工具结果 · prompt ${num(c.prompt)}`,
   );
   lines.push(
-    `底座 ${num(c.base)} · 增长 ${num(c.growth)}（${pct(c.growth / c.prompt)}）· 成本 $${c.sessionCost.toFixed(2)}`,
+    `底座 ${num(c.base)} · 增长 ${num(c.growth)}（${c.prompt > 0 ? pct(c.growth / c.prompt) : "0.0%"}）· 成本 $${c.sessionCost.toFixed(2)}`,
   );
   lines.push("");
   lines.push("── 三档对比一览 ──");
@@ -634,12 +639,15 @@ function formatReport(report) {
     lines.push(
       `  按已计价会话的价格折算：全部工具上限 $${tier.savedCost.toFixed(4)} / 本仓工具 $${tier.savedCostOwned.toFixed(4)}（${num(c.pricedSessions)} 个会话有价格）`,
     );
-    const top = tier.byTool.filter((tool) => tool.savedWeightedChars > 0).slice(0, 6);
-    for (const tool of top) {
+    const tools = tier.byTool.filter((tool) => tool.truncated > 0 || tool.savedWeightedChars !== 0);
+    for (const tool of tools) {
       lines.push(
-        `    · ${tool.name}: 截断 ${num(tool.truncated)} 条 · 少 ${num(tool.savedWeightedChars)} 加权字符 · 折合 prompt ${pct(tool.savedTokens / c.prompt)}`,
+        `    · ${tool.name}: 截断 ${num(tool.truncated)} 条 · 加权字符变化 ${num(tool.savedWeightedChars)} · 折合 prompt ${c.prompt > 0 ? pct(tool.savedTokens / c.prompt) : "0.0%"}`,
       );
     }
+    lines.push(
+      `    合计：截断 ${num(tier.truncated)} 条 · 少 ${num(tier.savedWeightedChars)} 加权字符`,
+    );
     lines.push("");
   }
   const o = report.over8k;
@@ -648,11 +656,14 @@ function formatReport(report) {
   lines.push(
     `  共 ${num(o.count)} 条（${pct(c.results > 0 ? o.count / c.results : 0)}），存活加权字符 ${num(o.weightedChars)}（占全部工具 ${pct(weightedAll > 0 ? o.weightedChars / weightedAll : 0)}）`,
   );
-  for (const tool of o.byTool.slice(0, 8)) {
+  for (const tool of o.byTool) {
     lines.push(
       `  · ${tool.name}: ${num(tool.results)} 条 · ${num(tool.weightedChars)} 加权字符（占超 8KB ${pct(o.weightedChars > 0 ? tool.weightedChars / o.weightedChars : 0)}）`,
     );
   }
+  lines.push(
+    `  合计：${num(o.byTool.reduce((sum, tool) => sum + tool.results, 0))} 条 · ${num(o.byTool.reduce((sum, tool) => sum + tool.weightedChars, 0))} 加权字符`,
+  );
   const r = report.readbacks;
   lines.push("");
   lines.push("── 回读证据（工具调用参数里出现 pi-ptc-output-）──");
@@ -706,6 +717,12 @@ function main() {
       return;
     }
     const report = sweepCorpus(docs, LIMITS, dir);
+    if (report.corpus.sessions === 0) {
+      console.error(`错误：语料目录里没有调用过 ptc_* 工具的会话：${dir}`);
+      console.error("提示：确认 --sessions 指向 pi 的 sessions 目录，或换成调用过 ptc_* 的会话。");
+      process.exitCode = 2;
+      return;
+    }
     report.meta.skipped = skipped;
     if (options.json) console.log(JSON.stringify(report, null, 2));
     else console.log(formatReport(report));
@@ -716,4 +733,4 @@ function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
