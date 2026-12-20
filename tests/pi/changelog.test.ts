@@ -1,6 +1,16 @@
 // 更新日志本地化面（pi）：语言判定 · 中文段解析 · 只替换本包段 · 缓存与重试 · transformer 守卫。
 // 探针直接打产物（packages/entry/dist）——仓规：验的是发布物形态。
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import {
   OWN_PACKAGE_NAME,
@@ -89,9 +99,16 @@ it("中文段解析：三种标题形态都认，正文去掉标题行", () => {
   expect(map.get("7.15.1")).toContain("官方 OCR 不再把没识别出来当成功");
   expect(map.get("7.15.0")).toContain("### 新增");
   const forms = parseZhSections(
-    ["## [7.1.0] - x", "## 7.2.0 - y", "## pi-ptc-subagents [7.3.0] - z", "正文"].join("\n"),
+    [
+      "## Unreleased",
+      "- 未发布",
+      "## [7.1.0] - x",
+      "## 7.2.0 - y",
+      "## pi-ptc-subagents [7.3.0] - z",
+      "正文",
+    ].join("\n"),
   );
-  expect([...forms.keys()].sort()).toEqual(["7.1.0", "7.2.0", "7.3.0"]);
+  expect([...forms.keys()].sort(), "没有版本号的段不能进映射").toEqual(["7.1.0", "7.2.0", "7.3.0"]);
 });
 
 it("替换只动本包段：保留标题行与日期，其他包段一字不动", () => {
@@ -240,8 +257,73 @@ it("一致性检查脚本：坏夹具能报红并点名", async () => {
   const link = mod.checkChangelogs({
     enText,
     zhText: enText.replace("https://example.com/a", "https://example.com/zh/a"),
+    pkgVersion: "1.0.0",
   });
   expect(link.some((p) => p.problem.startsWith("missing-link-in-zh:"))).toBe(true);
+  expect(
+    link.find((p) => p.problem.startsWith("missing-link-in-zh:"))!.version,
+    "链接漂移的版本列写 -",
+  ).toBe("-");
+  // 空正文：中文段、英文段两个方向各自点名
+  const emptyZh = mod.checkChangelogs({
+    enText,
+    zhText: "# 变更记录\n\n## [1.0.0] - 2026-01-01\n",
+    pkgVersion: "1.0.0",
+  });
+  expect(
+    emptyZh.some((p) => p.problem === "empty-in-zh"),
+    "中文段正文为空",
+  ).toBe(true);
+  expect(emptyZh.find((p) => p.problem === "empty-in-zh")!.version).toBe("1.0.0");
+  const emptyEn = mod.checkChangelogs({
+    enText: "# Changelog\n\n## [1.0.0] - 2026-01-01\n",
+    zhText: "# 变更记录\n\n## [1.0.0] - 2026-01-01\n\n### 新增\n\n- 有正文\n",
+    pkgVersion: "1.0.0",
+  });
+  expect(
+    emptyEn.some((p) => p.problem === "empty-in-en"),
+    "英文段正文为空",
+  ).toBe(true);
+  // 反方向：中文多出来的链接
+  const extraLink = mod.checkChangelogs({
+    enText,
+    zhText: `${enText.replace("### Added", "### 新增")}\n[额外](https://example.com/b)\n`,
+    pkgVersion: "1.0.0",
+  });
+  expect(extraLink.some((p) => p.problem === "extra-link-in-zh:https://example.com/b")).toBe(true);
+  // 非中文小节标题
+  const badHeading = mod.checkChangelogs({
+    enText,
+    zhText: enText.replace("### Added", "### 乱七八糟"),
+    pkgVersion: "1.0.0",
+  });
+  expect(badHeading.some((p) => p.problem === "bad-zh-heading:### 乱七八糟")).toBe(true);
+});
+
+it("一致性检查脚本 CLI：坏输入退出码 1 并点名，干净输入退出码 0", () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ptc-changelog-cli-")));
+  mkdirSync(join(dir, "scripts"), { recursive: true });
+  copyFileSync(
+    new URL("../../scripts/changelog-check.mjs", import.meta.url),
+    join(dir, "scripts", "changelog-check.mjs"),
+  );
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "1.0.0" }), "utf8");
+  writeFileSync(
+    join(dir, "CHANGELOG.md"),
+    "# Changelog\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- 用了 `foo`\n",
+    "utf8",
+  );
+  const goodZh = "# 变更记录\n\n## [1.0.0] - 2026-01-01\n\n### 新增\n\n- 用了 `foo`\n";
+  writeFileSync(join(dir, "CHANGELOG.zh-CN.md"), goodZh, "utf8");
+  const script = join(dir, "scripts", "changelog-check.mjs");
+  const good = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  expect(good.status, good.stderr).toBe(0);
+  expect(good.stdout).toContain("更新日志一致性检查通过");
+  writeFileSync(join(dir, "CHANGELOG.zh-CN.md"), goodZh.replace("`foo`", "`bar`"), "utf8");
+  const bad = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  expect(bad.status, "坏输入的退出码必须是 1").toBe(1);
+  expect(bad.stderr).toContain("更新日志一致性检查不通过");
+  expect(bad.stderr).toContain("missing-in-zh:foo");
 });
 
 it("包名与 package.json 一致；包根在三种形态下都找得到", () => {

@@ -111,6 +111,18 @@ it("CHANGELOG 解析：版本段按文件顺序，只取 Added/Changed/Fixed", (
   expect(sections[0]!.bullets[0]).toContain("the prose answer a dispatched child wrote");
 });
 
+it("CHANGELOG 解析：段内说明段（不是 - 列表项）不会变成要点", () => {
+  const [section] = parseChangelog(`## [1.0.0] - 2026-01-01
+
+### Added
+
+This paragraph introduces the list.
+
+- Real bullet.
+`);
+  expect(section!.bullets, "只有 - 开头的行才算要点").toEqual(["Real bullet."]);
+});
+
 it("要点摘要：粗体标题优先，否则首句；链接压平、超长截断", () => {
   expect(summarize("**RouteEntry.fact** removed.")).toBe("RouteEntry.fact");
   expect(summarize("**Adds output.** More detail here.")).toBe("Adds output");
@@ -526,4 +538,22 @@ it("英文 locale：输出与中文分支逐字不同，且仍是英文", () => 
   expect(en.messages[0]!.includes("Updated from 7.4.0.")).toBe(true);
   expect(en.messages[0]!.includes("What's new:")).toBe(true);
   expect(en.messages[0]!.includes("更新内容：")).toBe(false);
+});
+
+it("中文 locale：单条要点也带「更新内容：」", () => {
+  process.env.PI_PTC_LANG = "zh";
+  const env = zhEnvironment();
+  writeFileSync(
+    env.zhChangelogPath!,
+    `${ZH_CHANGELOG}\n## [7.3.0] - 2026-11-01\n\n### 新增\n\n- 单条要点。\n`,
+    "utf8",
+  );
+  writeFileSync(env.statePath, JSON.stringify({ version: "7.3.0" }), "utf8");
+  const zh = collector();
+  showUpgradeNotice(zh.ctx as never, { ...env, version: "7.4.0" });
+  expect(zh.messages.length).toBe(1);
+  expect(
+    zh.messages[0]!.includes("\n\n更新内容：\n- 两个死导出被删掉了，过时的快照不再发布"),
+    "单条要点也要有「更新内容：」小节",
+  ).toBe(true);
 });
