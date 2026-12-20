@@ -113,12 +113,21 @@ it("截断量具·合成语料可复跑，--json 不泄漏家目录", () => {
   expect(displaySessionDir(join(homedir(), ".pi/agent/sessions"))).toBe("~/.pi/agent/sessions");
   withTempDir((dir) => {
     writeFileSync(join(dir, "s1.jsonl"), sessionFixture);
-    const run = runCli([script, "--sessions", dir, "--json"]);
+    const fakeHome = join(dir, "home");
+    mkdirSync(fakeHome);
+    const sessions = join(fakeHome, ".pi/agent/sessions");
+    mkdirSync(sessions, { recursive: true });
+    writeFileSync(join(sessions, "s1.jsonl"), sessionFixture);
+    const run = spawnSync(process.execPath, [script, "--sessions", sessions, "--json"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      env: { ...process.env, HOME: fakeHome },
+    });
     expect(run.status).toBe(0);
-    expect(run.stdout).not.toContain(homedir());
+    expect(run.stdout).not.toContain(fakeHome);
     const report = JSON.parse(run.stdout);
     expect(report.corpus.sessions).toBe(1);
-    expect(report.meta.sessionsDir).toBe(dir);
+    expect(report.meta.sessionsDir).toBe("~/.pi/agent/sessions");
     expect(runCli([script, "--sessions", dir, "--color"]).stdout).not.toContain("\x1b[");
     expect(runCli([script, "--sessions", dir, "--no-color"]).stdout).not.toContain("\x1b[");
   });

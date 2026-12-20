@@ -231,7 +231,11 @@ it("截断·两窗各剩 1 行仍超预算：带换行的 keptBody 落入字节�
   const r = renderToolResult({ status: "fulfilled", value: text, logs: [] } as never);
   expect(r.truncated).toBe(true);
   expect(r.text).not.toContain("\uFFFD");
-  expect(r.text).toMatch(/…（已截断：省略中间 \d+ 字节，全文在 .+）/);
+  const marker = r.text.match(/…（已截断：省略中间 (\d+) 字节，全文在 .+）/)!;
+  expect(marker).not.toBeNull();
+  const markerBytes = Buffer.byteLength(marker[0], "utf8");
+  const keptBytes = Buffer.byteLength(r.text, "utf8") - markerBytes;
+  expect(Number(marker[1])).toBe(Buffer.byteLength(text, "utf8") - keptBytes);
   expect(r.text.startsWith("中")).toBe(true);
   expect(r.text.endsWith("中")).toBe(true);
   expect(Buffer.byteLength(r.text, "utf8")).toBeLessThanOrEqual(TRUNCATION_MAX_BYTES + 256);

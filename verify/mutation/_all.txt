@@ -2,51 +2,55 @@ mutate --all
 6 of 6 properties measured in 2 runs. Properties with the same command, the same covered code and the same level are one run.
 
 From the weakest check to the strongest.
-                                        score  killed  survived  planted  properties
-                                        19.2%      23        97      120  truncation-liveness-sweep
-72.5% (64.2% without 10 that ran out of time)      87        33      120  truncation-state, truncation-transition and 3 more
+                                       score  killed  survived  planted  properties
+                                       19.2%      23        97      120  truncation-liveness-sweep
+69.2% (64.2% without 6 that ran out of time)      83        37      120  truncation-state, truncation-transition and 3 more
 
 run 1 of 2. 5 properties: truncation-state, truncation-transition, truncation-precondition, truncation-postcondition, truncation-invariant
 $ node verify/check.mjs
 mutate truncation-state
 files packages/tui/src/truncate.ts
-planted 120 of 170 possible edits (sampled, seed 1, at most 120).
-killed    87 (10 by a timeout). The check failed on a planted defect.
-survived  33. The check passed with the defect in place.
+planted 120 of 173 possible edits (sampled, seed 1, at most 120).
+killed    83 (6 by a timeout). The check failed on a planted defect.
+survived  37. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     87 of 120 caught of the defects that ran, 72.5%. Without the 10 that only ran out of time: 77 of 120, 64.2%.
+score     83 of 120 caught of the defects that ran, 69.2%. Without the 6 that only ran out of time: 77 of 120, 64.2%.
 
 survivors. Each is a defect the check did not notice.
   packages/tui/src/truncate.ts:21  number: 24 becomes 25
   packages/tui/src/truncate.ts:21  arithmetic: * becomes /
+  packages/tui/src/truncate.ts:21  number: 60 becomes 61
+  packages/tui/src/truncate.ts:21  number: 1000 becomes 1001
+  packages/tui/src/truncate.ts:26  boolean: true becomes false
   packages/tui/src/truncate.ts:34  condition: !name.startsWith(TMP_FILE_PREFIX) becomes true
   packages/tui/src/truncate.ts:37  condition: Date.now() - statSync(file).mtimeMs > TMP_FILE_TTL_MS becomes false
   packages/tui/src/truncate.ts:37  compare: > becomes >=
   packages/tui/src/truncate.ts:37  boolean: true becomes false
-  packages/tui/src/truncate.ts:66  condition: !/^\d+$/.test(trimmed) becomes false
   packages/tui/src/truncate.ts:90  operand: delete cut > 0 &&
   packages/tui/src/truncate.ts:90  compare: > becomes >=
-  packages/tui/src/truncate.ts:90  number: 0 becomes 1
   packages/tui/src/truncate.ts:94  operand: delete pos < buf.length &&
+  packages/tui/src/truncate.ts:94  compare: < becomes <=
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "pi-ptc-output-"
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "number"
-  packages/tui/src/truncate.ts:114  condition: !sweptTmp becomes false
+  packages/tui/src/truncate.ts:117  condition: lines.length > maxLines becomes true
   packages/tui/src/truncate.ts:117  compare: > becomes >=
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "pi-ptc-output-"
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:125  word: "utf8" becomes "string"
   packages/tui/src/truncate.ts:128  condition: keptTail.length > 1 becomes true
   packages/tui/src/truncate.ts:128  compare: > becomes >=
   packages/tui/src/truncate.ts:128  number: 1 becomes 0
   packages/tui/src/truncate.ts:129  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes becomes false
   packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
   packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
-  packages/tui/src/truncate.ts:129  compare: <= becomes <
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "pi-ptc-output-"
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "string"
   packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
-  packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:132  word: "utf8" becomes "number"
   packages/tui/src/truncate.ts:132  word: "utf8" becomes "string"
   packages/tui/src/truncate.ts:148  condition: keptBuffer.length > maxBytes becomes true
@@ -55,7 +59,7 @@ run 2 of 2. 1 property: truncation-liveness-sweep
 $ node verify/sweep-check.mjs
 mutate truncation-liveness-sweep
 files packages/tui/src/truncate.ts
-planted 120 of 170 possible edits (sampled, seed 1, at most 120).
+planted 120 of 173 possible edits (sampled, seed 1, at most 120).
 killed    23. The check failed on a planted defect.
 survived  97. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
@@ -66,6 +70,7 @@ survivors. Each is a defect the check did not notice.
   packages/tui/src/truncate.ts:10  number: 1024 becomes 1025
   packages/tui/src/truncate.ts:11  number: 2000 becomes 2001
   packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "PI_PTC_TRUNCATION_MAX_LINES"
+  packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "pi-ptc-output-"
   packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "string"
   packages/tui/src/truncate.ts:12  word: "PI_PTC_TRUNCATION_MAX_BYTES" becomes "utf8"
   packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
@@ -73,61 +78,59 @@ survivors. Each is a defect the check did not notice.
   packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "string"
   packages/tui/src/truncate.ts:13  word: "PI_PTC_TRUNCATION_MAX_LINES" becomes "utf8"
   packages/tui/src/truncate.ts:19  arithmetic: / becomes *
-  packages/tui/src/truncate.ts:20  arithmetic: - becomes +
+  packages/tui/src/truncate.ts:19  number: 4 becomes 5
+  packages/tui/src/truncate.ts:21  number: 1000 becomes 1001
   packages/tui/src/truncate.ts:26  boolean: true becomes false
-  packages/tui/src/truncate.ts:34  condition: !name.startsWith(TMP_FILE_PREFIX) becomes true
-  packages/tui/src/truncate.ts:61  condition: typeof value === "number" becomes false
+  packages/tui/src/truncate.ts:37  compare: > becomes >=
+  packages/tui/src/truncate.ts:37  boolean: true becomes false
+  packages/tui/src/truncate.ts:61  condition: typeof value === "number" becomes true
   packages/tui/src/truncate.ts:61  compare: === becomes !==
   packages/tui/src/truncate.ts:61  word: "number" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
-  packages/tui/src/truncate.ts:61  word: "number" becomes "pi-ptc-output-"
+  packages/tui/src/truncate.ts:61  word: "number" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:61  word: "number" becomes "string"
   packages/tui/src/truncate.ts:61  word: "number" becomes "utf8"
-  packages/tui/src/truncate.ts:62  compare: > becomes >=
+  packages/tui/src/truncate.ts:62  logic: && becomes ||
   packages/tui/src/truncate.ts:62  number: 0 becomes 1
   packages/tui/src/truncate.ts:64  condition: typeof value !== "string" becomes true
   packages/tui/src/truncate.ts:64  word: "string" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
-  packages/tui/src/truncate.ts:64  word: "string" becomes "pi-ptc-output-"
+  packages/tui/src/truncate.ts:64  word: "string" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:64  word: "string" becomes "number"
   packages/tui/src/truncate.ts:64  word: "string" becomes "utf8"
   packages/tui/src/truncate.ts:66  condition: !/^\d+$/.test(trimmed) becomes true
   packages/tui/src/truncate.ts:66  condition: !/^\d+$/.test(trimmed) becomes false
+  packages/tui/src/truncate.ts:68  logic: && becomes ||
   packages/tui/src/truncate.ts:68  compare: > becomes >=
-  packages/tui/src/truncate.ts:68  number: 0 becomes 1
-  packages/tui/src/truncate.ts:90  condition: cut > 0 && ((buf[cut] ?? 0) & 0xc0) === 0x80 becomes false
   packages/tui/src/truncate.ts:90  operand: delete cut > 0 &&
   packages/tui/src/truncate.ts:90  operand: delete && ((buf[cut] ?? 0) & 0xc0) === 0x80
   packages/tui/src/truncate.ts:90  compare: > becomes >=
-  packages/tui/src/truncate.ts:90  logic: && becomes ||
   packages/tui/src/truncate.ts:90  number: 0 becomes 1
+  packages/tui/src/truncate.ts:90  logic: && becomes ||
   packages/tui/src/truncate.ts:90  compare: === becomes !==
+  packages/tui/src/truncate.ts:94  condition: pos < buf.length && ((buf[pos] ?? 0) & 0xc0) === 0x80 becomes false
   packages/tui/src/truncate.ts:94  operand: delete pos < buf.length &&
-  packages/tui/src/truncate.ts:94  operand: delete && ((buf[pos] ?? 0) & 0xc0) === 0x80
-  packages/tui/src/truncate.ts:94  compare: === becomes !==
-  packages/tui/src/truncate.ts:104  arithmetic: / becomes *
+  packages/tui/src/truncate.ts:94  compare: < becomes <=
   packages/tui/src/truncate.ts:104  number: 4 becomes 5
   packages/tui/src/truncate.ts:105  arithmetic: - becomes +
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "pi-ptc-output-"
   packages/tui/src/truncate.ts:107  word: "utf8" becomes "number"
-  packages/tui/src/truncate.ts:108  operand: delete && lines.length <= maxLines
+  packages/tui/src/truncate.ts:108  condition: bytes <= maxBytes && lines.length <= maxLines becomes false
   packages/tui/src/truncate.ts:108  compare: <= becomes <
-  packages/tui/src/truncate.ts:109  boolean: false becomes true
-  packages/tui/src/truncate.ts:114  condition: !sweptTmp becomes true
+  packages/tui/src/truncate.ts:108  compare: <= becomes <
   packages/tui/src/truncate.ts:117  condition: lines.length > maxLines becomes true
+  packages/tui/src/truncate.ts:117  condition: lines.length > maxLines becomes false
   packages/tui/src/truncate.ts:117  compare: > becomes >=
-  packages/tui/src/truncate.ts:119  arithmetic: - becomes +
-  packages/tui/src/truncate.ts:124  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") > maxBytes && (keptTail.length > 1 ||... becomes false
+  packages/tui/src/truncate.ts:118  number: 0 becomes 1
   packages/tui/src/truncate.ts:125  operand: delete Buffer.byteLength(joined(keptHead, keptTail), "utf8") > maxBytes &&
   packages/tui/src/truncate.ts:125  operand: delete && (keptTail.length > 1 || keptHead.length > 1)
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "pi-ptc-output-"
   packages/tui/src/truncate.ts:125  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:125  word: "utf8" becomes "string"
   packages/tui/src/truncate.ts:125  compare: > becomes >=
-  packages/tui/src/truncate.ts:126  compare: > becomes >=
-  packages/tui/src/truncate.ts:126  number: 1 becomes 0
-  packages/tui/src/truncate.ts:126  logic: || becomes &&
+  packages/tui/src/truncate.ts:125  logic: && becomes ||
   packages/tui/src/truncate.ts:126  compare: > becomes >=
   packages/tui/src/truncate.ts:126  number: 1 becomes 0
   packages/tui/src/truncate.ts:128  condition: keptTail.length > 1 becomes true
@@ -135,30 +138,31 @@ survivors. Each is a defect the check did not notice.
   packages/tui/src/truncate.ts:128  compare: > becomes >=
   packages/tui/src/truncate.ts:128  number: 1 becomes 0
   packages/tui/src/truncate.ts:128  arithmetic: / becomes *
+  packages/tui/src/truncate.ts:128  number: 2 becomes 3
   packages/tui/src/truncate.ts:129  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes becomes true
   packages/tui/src/truncate.ts:129  condition: Buffer.byteLength(joined(keptHead, keptTail), "utf8") <= maxBytes becomes false
   packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
   packages/tui/src/truncate.ts:129  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
-  packages/tui/src/truncate.ts:129  compare: <= becomes <
-  packages/tui/src/truncate.ts:130  condition: keptHead.length > 1 becomes true
-  packages/tui/src/truncate.ts:130  condition: keptHead.length > 1 becomes false
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "pi-ptc-output-"
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "number"
+  packages/tui/src/truncate.ts:129  word: "utf8" becomes "string"
   packages/tui/src/truncate.ts:130  compare: > becomes >=
   packages/tui/src/truncate.ts:130  number: 1 becomes 0
   packages/tui/src/truncate.ts:130  number: 0 becomes 1
   packages/tui/src/truncate.ts:130  arithmetic: / becomes *
+  packages/tui/src/truncate.ts:130  number: 2 becomes 3
   packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_BYTES"
-  packages/tui/src/truncate.ts:132  word: "utf8" becomes "PI_PTC_TRUNCATION_MAX_LINES"
   packages/tui/src/truncate.ts:132  word: "utf8" becomes "number"
   packages/tui/src/truncate.ts:132  word: "utf8" becomes "string"
-  packages/tui/src/truncate.ts:133  compare: <= becomes <
-  packages/tui/src/truncate.ts:134  arithmetic: + becomes -
+  packages/tui/src/truncate.ts:133  condition: keptBytes <= maxBytes becomes true
   packages/tui/src/truncate.ts:135  arithmetic: - becomes +
   packages/tui/src/truncate.ts:139  boolean: true becomes false
   packages/tui/src/truncate.ts:148  condition: keptBuffer.length > maxBytes becomes true
-  packages/tui/src/truncate.ts:148  condition: keptBuffer.length > maxBytes becomes false
   packages/tui/src/truncate.ts:149  arithmetic: / becomes *
+  packages/tui/src/truncate.ts:149  number: 4 becomes 5
   packages/tui/src/truncate.ts:153  arithmetic: - becomes +
-  packages/tui/src/truncate.ts:158  boolean: true becomes false
+  packages/tui/src/truncate.ts:155  arithmetic: - becomes +
+  packages/tui/src/truncate.ts:159  boolean: true becomes false
 
 next. Read the survivors, the weakest check first. For each one that is a gap in the check, add a case that fails with that defect in, then run this again. --min <percent> makes a score under it exit 1.
 

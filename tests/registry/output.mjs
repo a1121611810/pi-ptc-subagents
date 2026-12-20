@@ -85,6 +85,14 @@ export default {
           why: "显式 maxLines 被忽略 ⇒ 行预算与头尾窗比例不跟配置走",
           kills: "截断·行上限可配",
         },
+        {
+          id: "truncate.omitted-bytes-ignores-collapsed-lines",
+          file: "packages/tui/src/truncate.ts",
+          from: "    const omittedBytes = bytes - headEnd - (keptBuffer.length - tailStart);",
+          to: "    const omittedBytes = keptBuffer.length - headEnd - (keptBuffer.length - tailStart);",
+          why: "行坍缩后进入字节兜底时，标记只算两行内省略的字节 ⇒ 标记数字远小于实际丢失",
+          kills: "截断·两窗各剩 1 行仍超预算：带换行的 keptBody 落入字节兜底",
+        },
       ],
     },
     {
@@ -219,8 +227,8 @@ export default {
         {
           id: "truncation-sweep.color-ignores-no-color",
           file: "scripts/token-truncation-sweep.mjs",
-          from: '  !Object.prototype.hasOwnProperty.call(env, "NO_COLOR") &&',
-          to: "  true &&",
+          from: '  return !Object.prototype.hasOwnProperty.call(env, "NO_COLOR") && env.TERM !== "dumb";',
+          to: '  return env.TERM !== "dumb";',
           why: "NO_COLOR 失效，重定向/终端偏好仍输出 ANSI 控制码",
           kills: "截断量具·终端上色、管道与 NO_COLOR 下降级为纯文本",
         },

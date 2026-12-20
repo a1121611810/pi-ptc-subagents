@@ -49,7 +49,7 @@ const MAX_STATES = num(process.env.MAX_STATES, 200000);
 const MAX_DEPTH = num(process.env.MAX_DEPTH, Infinity);
 
 // ---- The implementation under test: packages/tui/src/truncate.ts through its public exports. ----
-import { readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -63,6 +63,11 @@ import {
   resolveTruncationLimits,
 } from "../packages/tui/src/truncate.ts";
 import { FAKE_FULL_PATH, simulateTruncation } from "../scripts/token-truncation-sweep.mjs";
+
+// 变异检查会并行跑多个副本：给每个进程一个私有临时目录，避免互相清扫对方的全文文件。
+const privateTmp = mkdtempSync(join(tmpdir(), "ptc-verify-"));
+process.env.TMPDIR = privateTmp;
+process.once("exit", () => rmSync(privateTmp, { recursive: true, force: true }));
 
 const MARKER = "…（已截断：";
 const SPEC_MAX_BYTES = 16 * 1024;
@@ -104,8 +109,34 @@ const CASES = [
     maxBytes: 16 * 1024,
     maxLines: 2000,
   },
+  { id: "literal-fallback", text: "0123456789abcdef", maxBytes: 12, maxLines: 2000 },
+  {
+    id: "line-collapse-fallback",
+    text: [
+      "A".repeat(100),
+      ...Array.from({ length: 7 }, () => "x".repeat(50)),
+      "Z".repeat(100),
+    ].join("\n"),
+    maxBytes: 150,
+    maxLines: 8,
+  },
 ];
 const caseOf = (state) => CASES.find((item) => item.id === state.caseId);
+
+// 独立字面量预期（不经过模拟器）：钉住整段返回文本与标记行，防止两份实现共享同一个误解。
+const LITERALS = {
+  under: { text: "hello\nworld", truncated: false, markerLine: "" },
+  "literal-fallback": {
+    text: `012…（已截断：省略中间 4 字节，全文在 ${FAKE_FULL_PATH}）789abcdef`,
+    truncated: true,
+    markerLine: `…（已截断：省略中间 4 字节，全文在 ${FAKE_FULL_PATH}）`,
+  },
+  "line-collapse-fallback": {
+    text: `${"A".repeat(37)}…（已截断：省略中间 408 字节，全文在 ${FAKE_FULL_PATH}）${"A".repeat(12)}\n${"Z".repeat(100)}`,
+    truncated: true,
+    markerLine: `…（已截断：省略中间 408 字节，全文在 ${FAKE_FULL_PATH}）`,
+  },
+};
 
 function stripMarker(text) {
   const lines = text.split("\n");
@@ -168,6 +199,7 @@ function expectedOf(state) {
     markerLine: markerOf(sim.text),
     utf8Valid: true,
     bodyBytes: Buffer.byteLength(stripMarker(sim.text), "utf8"),
+    ...LITERALS[state.caseId],
   };
   expectationCache.set(key, expected);
   return expected;
@@ -188,9 +220,9 @@ const expectedResolvedLines = (value) => positiveInt(value) ?? SPEC_MAX_LINES;
 
 // ---- The model: 截断契约（ADR-0015 / 0027 / 0030）的六类性质。 ----
 const model = {
-  name: "truncation contract, 9 fixture cases",
+  name: "truncation contract, 11 fixture cases",
   assumptions: [
-    "输入只取 9 个固定夹具（未超限、恰好等于字节/行上限、极小 CJK 字节窗、单行 CJK、纯行溢出、收缩到每窗 1 行、16KB 默认收缩），上限取夹具里的值；不枚举任意字符串",
+    "输入只取 11 个固定夹具（未超限、恰好等于字节/行上限、极小 CJK 字节窗、单行 CJK、纯行溢出、收缩到每窗 1 行、16KB 默认收缩、字节兜底字面量与行坍缩后字节兜底），上限取夹具里的值；不枚举任意字符串",
     "24h 临时文件清扫依赖 mtime 与进程级一次性标志，不在此显式状态模型内；由 node verify/sweep-check.mjs 单独检查",
     "临时目录假设可写；每次检查后删除本进程生成的临时文件",
     "强公平：只要步骤仍可能执行，最终会执行",
@@ -1191,10 +1223,10 @@ for (const action of model.actions) if (action.params) checkValues(action);
 
 // Liveness. Strong fairness: a run that avoids to forever must end in a closed set of states that all avoid to.
 function components(allowed) {
-  const index = new Array(states.length).fill(-1);
-  const low = new Array(states.length).fill(0);
-  const onStack = new Array(states.length).fill(false);
-  const comp = new Array(states.length).fill(-1);
+  const index = Array.from({ length: states.length }, () => -1);
+  const low = Array.from({ length: states.length }, () => 0);
+  const onStack = Array.from({ length: states.length }, () => false);
+  const comp = Array.from({ length: states.length }, () => -1);
   const stack = [];
   const comps = [];
   let counter = 0;

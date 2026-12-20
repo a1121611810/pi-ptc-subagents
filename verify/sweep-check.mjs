@@ -1,11 +1,15 @@
 // 24h 清扫的 liveness 检查：首次截断时删掉超过 24h 的 pi-ptc-output-*.txt，
 // 留下 24h 内的、不动别家前缀的。用真实临时文件与 mtime，单例（sampled）。
-import { existsSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { applyAdr0015Truncation } from "../packages/tui/src/truncate.ts";
 
-const dir = tmpdir();
+// 并行变异副本各用自己的临时目录，互不清扫对方的探针文件。
+const dir = mkdtempSync(join(tmpdir(), "ptc-sweep-verify-"));
+process.env.TMPDIR = dir;
+process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
+
 const tag = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const old = join(dir, `pi-ptc-output-old-${tag}.txt`);
 const justOver = join(dir, `pi-ptc-output-just-over-${tag}.txt`);

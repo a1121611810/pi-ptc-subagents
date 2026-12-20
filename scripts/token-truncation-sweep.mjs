@@ -84,7 +84,8 @@ export function simulateTruncation(text, maxBytes, maxLines = MAX_LINES) {
       keptBuffer,
       keptBuffer.length - (maxBytes - headBudget),
     );
-    const marker = `…（已截断：省略中间 ${keptBuffer.length - headEnd - (keptBuffer.length - tailStart)} 字节，全文在 ${FAKE_FULL_PATH}）`;
+    const omittedBytes = bytes - headEnd - (keptBuffer.length - tailStart);
+    const marker = `…（已截断：省略中间 ${omittedBytes} 字节，全文在 ${FAKE_FULL_PATH}）`;
     return {
       text: `${keptBuffer.subarray(0, headEnd).toString("utf8")}${marker}${keptBuffer.subarray(tailStart).toString("utf8")}`,
       truncated: true,

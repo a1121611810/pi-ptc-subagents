@@ -37,3 +37,33 @@ ts	id	event	commit	hash	note	result
 2026-12-20T10:15:38Z	truncation-postcondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
 2026-12-20T10:15:39Z	truncation-invariant	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
 2026-12-20T10:15:40Z	truncation-liveness-sweep	run	1904a7d	a08ec44d2008a4bd	exit 0, 0.7 s	holds
+2026-12-20T10:35:32Z	truncation-state	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.5 s	holds
+2026-12-20T10:35:33Z	truncation-transition	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:34Z	truncation-precondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:36Z	truncation-postcondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:37Z	truncation-invariant	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:38Z	truncation-liveness-sweep	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.1 s	holds
+2026-12-20T10:35:38Z	truncation-state	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:38Z	truncation-transition	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-precondition	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-postcondition	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-invariant	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-liveness-sweep	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:38:03Z	truncation-state	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-transition	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-precondition	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-postcondition	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-invariant	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 88 of 120
+2026-12-20T10:38:08Z	truncation-liveness-sweep	mutate	347e599	6a1efc4b8b22ea2a	killed 23, survived 97, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:38:18Z	truncation-state	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:18Z	truncation-transition	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:19Z	truncation-precondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:19Z	truncation-postcondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:20Z	truncation-invariant	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:20Z	truncation-liveness-sweep	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.1 s	holds
+2026-12-20T10:39:00Z	truncation-state	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-transition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-precondition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-postcondition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-invariant	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 83 of 120
+2026-12-20T10:39:04Z	truncation-liveness-sweep	mutate	347e599	6a1efc4b8b22ea2a	killed 23, survived 97, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120

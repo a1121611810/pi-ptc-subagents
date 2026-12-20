@@ -2,47 +2,47 @@
 # command: node verify/check.mjs
 # defect: packages/tui/src/truncate.ts:10 arithmetic: * becomes /
 # exit: 1
-# digest: 691a8e8c9475ff7e
+# digest: 849e264eebed504a
 FAIL  truncation-invariant. a planted defect made the check fail at packages/tui/src/truncate.ts:10: arithmetic: * becomes / (exit 1)
-Model truncation contract, 9 fixture cases. 1080 states, 34020 transitions, deepest path 4.
+Model truncation contract, 11 fixture cases. 1320 states, 52140 transitions, deepest path 4.
 Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
-  assumes 输入只取 9 个固定夹具（未超限、恰好等于字节/行上限、极小 CJK 字节窗、单行 CJK、纯行溢出、收缩到每窗 1 行、16KB 默认收缩），上限取夹具里的值；不枚举任意字符串
+  assumes 输入只取 11 个固定夹具（未超限、恰好等于字节/行上限、极小 CJK 字节窗、单行 CJK、纯行溢出、收缩到每窗 1 行、16KB 默认收缩、字节兜底字面量与行坍缩后字节兜底），上限取夹具里的值；不枚举任意字符串
   assumes 24h 临时文件清扫依赖 mtime 与进程级一次性标志，不在此显式状态模型内；由 node verify/sweep-check.mjs 单独检查
   assumes 临时目录假设可写；每次检查后删除本进程生成的临时文件
   assumes 强公平：只要步骤仍可能执行，最终会执行
   assumes resolveMaxBytes is not tried with every kind of value: resolveTruncationLimits 对任何值都不拒绝：非法值按契约退回默认，所以没有拒绝分支可测；params 仍覆盖 0、负数、小数与超大值。
   assumes resolveMaxLines is not tried with every kind of value: resolveTruncationLimits 对任何值都不拒绝：非法值按契约退回默认，所以没有拒绝分支可测；params 仍覆盖 0、负数、小数与超大值。
-FAIL  inv:exported-constants-match-spec. 导出默认值必须为 16KB / 2000 行，头尾预算 500 / 1500 行 (and 1079 more).
-FAIL  inv:limits-stay-positive. 所有生效上限必须是正整数 (and 215 more). Steps: resolveMaxBytes(-1).
-pass  inv:no-result-before-truncate. 1080 states checked, exhaustive
-pass  inv:utf8-never-broken. 1080 states checked, exhaustive
-pass  inv:full-output-readable. 1080 states checked, exhaustive
-pass  inv:under-limit-byte-identical. 1080 states checked, exhaustive
-pass  inv:marker-present-when-truncated. 1080 states checked, exhaustive
-pass  guard:truncate. 1080 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:truncate. 540 transitions checked, exhaustive
+FAIL  inv:exported-constants-match-spec. 导出默认值必须为 16KB / 2000 行，头尾预算 500 / 1500 行 (and 1319 more).
+FAIL  inv:limits-stay-positive. 所有生效上限必须是正整数 (and 263 more). Steps: resolveMaxBytes(-1).
+pass  inv:no-result-before-truncate. 1320 states checked, exhaustive
+pass  inv:utf8-never-broken. 1320 states checked, exhaustive
+pass  inv:full-output-readable. 1320 states checked, exhaustive
+pass  inv:under-limit-byte-identical. 1320 states checked, exhaustive
+pass  inv:marker-present-when-truncated. 1320 states checked, exhaustive
+pass  guard:truncate. 1320 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:truncate. 660 transitions checked, exhaustive
 pass  pinned:truncate. every transition was already rejected by a postcondition or an invariant, so no field was asked about
-pass  guard:truncateInput. 5400 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:truncateInput. 3240 transitions checked, exhaustive
+pass  guard:truncateInput. 6600 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:truncateInput. 3960 transitions checked, exhaustive
 pass  pinned:truncateInput. every transition was already rejected by a postcondition or an invariant, so no field was asked about
 pass  values:truncateInput. tried [null,42,"","abc","line1\nline2"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:resolveMaxBytes. 6480 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-FAIL  post:resolveMaxBytes. 显式 maxBytes：正整数生效，零/负/小数退回默认 16KB (and 3239 more). Steps: resolveMaxBytes(-1).
+pass  guard:resolveMaxBytes. 7920 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+FAIL  post:resolveMaxBytes. 显式 maxBytes：正整数生效，零/负/小数退回默认 16KB (and 3959 more). Steps: resolveMaxBytes(-1).
 pass  pinned:resolveMaxBytes. every transition was already rejected by a postcondition or an invariant, so no field was asked about
 pass  values:resolveMaxBytes. tried [-1,0,0.5,1,16384,51200]. Some kinds of value are left out on purpose: resolveTruncationLimits 对任何值都不拒绝：非法值按契约退回默认，所以没有拒绝分支可测；params 仍覆盖 0、负数、小数与超大值。
-pass  guard:resolveFromEnv. 9720 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-FAIL  post:resolveFromEnv. 环境变量：合法正整数生效，非法值退回默认 16KB (and 5399 more). Steps: resolveFromEnv("").
+pass  guard:resolveFromEnv. 17160 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+FAIL  post:resolveFromEnv. 环境变量：合法正整数生效，非法值退回默认 16KB (and 11879 more). Steps: resolveFromEnv("").
 pass  pinned:resolveFromEnv. every transition was already rejected by a postcondition or an invariant, so no field was asked about
-pass  values:resolveFromEnv. tried ["","0","-1","0.5","1","abc"," 8192 ","51200","16384"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:resolveMaxLines. 6480 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:resolveMaxLines. 6480 transitions checked, exhaustive
+pass  values:resolveFromEnv. tried ["","0","-1","0.5","1","abc"," 8192 ","51200","16384","1e3","0x10","+5","9007199254740993"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:resolveMaxLines. 7920 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:resolveMaxLines. 7920 transitions checked, exhaustive
 pass  pinned:resolveMaxLines. every transition was already rejected by a postcondition or an invariant, so no field was asked about
 pass  values:resolveMaxLines. tried [-1,0,0.5,1,40,2000]. Some kinds of value are left out on purpose: resolveTruncationLimits 对任何值都不拒绝：非法值按契约退回默认，所以没有拒绝分支可测；params 仍覆盖 0、负数、小数与超大值。
-pass  guard:resolveFromEnvLines. 7560 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:resolveFromEnvLines. 7560 transitions checked, exhaustive
+pass  guard:resolveFromEnvLines. 14520 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:resolveFromEnvLines. 14520 transitions checked, exhaustive
 pass  pinned:resolveFromEnvLines. every transition was already rejected by a postcondition or an invariant, so no field was asked about
-pass  values:resolveFromEnvLines. tried ["","0","-1","0.5","abc"," 40 ","2000"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  values:resolveFromEnvLines. tried ["","0","-1","0.5","abc"," 40 ","2000","1e3","0x10","+5","9007199254740993"]. They are not all numbers, so zero, a negative and a fraction are not asked for
 pass  pure. no apply changed its input
 pass  deadlock. every state has a step or is a stopping point, exhaustive
 pass  coverage. every step was possible somewhere, 6 of 6
-pass  live:every-fixture-settles. holds from 540 states under strong fairness, exhaustive
+pass  live:every-fixture-settles. holds from 660 states under strong fairness, exhaustive
