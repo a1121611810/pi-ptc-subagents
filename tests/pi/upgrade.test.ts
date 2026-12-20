@@ -111,7 +111,7 @@ it("CHANGELOG 解析：版本段按文件顺序，只取 Added/Changed/Fixed", (
   expect(sections[0]!.bullets[0]).toContain("the prose answer a dispatched child wrote");
 });
 
-it("CHANGELOG 解析：段内说明段（不是 - 列表项）不会变成要点", () => {
+it("要点解析：段内说明段（不是 - 列表项）不会变成要点", () => {
   const [section] = parseChangelog(`## [1.0.0] - 2026-01-01
 
 ### Added
