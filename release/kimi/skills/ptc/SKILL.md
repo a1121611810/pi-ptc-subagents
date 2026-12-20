@@ -66,7 +66,7 @@ await tools.edit({ path: "src/a.ts", old_string: "foo", new_string: "bar" });
 
 ## 结果与错误
 
-程序日志随结果一起回来；结果超 50KB/2000 行会截断——**保留头尾、中间省略**：文内标记行写明省略的行范围（如「省略第 501–1600 行」）与全文临时文件路径。① 先看返回的头尾，大部分情况不用回读；② 真要中间段，按标记行的行范围用宿主 Read（line_offset/n_lines）精准回读，别整文件读；③ 写程序时能归约先归约，别把原始大段文本 return 出来。工具报错程序内可见（读返回的 `status`），不捕获就会让整个程序以 `[rejected]` 收场——预期内的失败自己 try/catch。
+程序日志随结果一起回来；结果默认超 16KB/2000 行会截断——**保留头尾、中间省略**：文内标记行写明省略的行范围（如「省略第 501–1600 行」）与全文临时文件路径（上限可用环境变量 `PI_PTC_TRUNCATION_MAX_BYTES` 调整，设为 `51200` 恢复 50KB）。① 先看返回的头尾，大部分情况不用回读；② 真要中间段，按标记行的行范围用宿主 Read（line_offset/n_lines）精准回读，别整文件读；③ 写程序时能归约先归约，别把原始大段文本 return 出来。工具报错程序内可见（读返回的 `status`），不捕获就会让整个程序以 `[rejected]` 收场——预期内的失败自己 try/catch。
 
 程序跑完后用一句话告诉用户你批量了什么（例：「已把 12 次逐个读取合并成一次 ptc_run_code」）——在 Kimi Code 里这是用户感知 PTC 价值的主要通道，别沉默。
 
@@ -76,4 +76,6 @@ await tools.edit({ path: "src/a.ts", old_string: "foo", new_string: "bar" });
 
 ## Unlimited token budget (a double-edged sword)
 
-This face has one switch: `noSkimpPtc` in `~/.kimi-code/ptc.json` (off by default; only an explicit `true` turns it on). With it on, the `ptc_run_code` tool description gains one paragraph: run the real thing — real calls, end-to-end checks, no mock substitutes, no skipping a slow-but-real check. Measured on this repo's harness: it does **not** improve answer quality, it only spends more tokens — so leave it off unless you have a task where mocked runs have actually misled you. There is no `/ptc` command on this face: edit the file and restart the MCP server.
+This face has a `noSkimpPtc` switch in `~/.kimi-code/ptc.json` (off by default; only an explicit `true` turns it on). With it on, the `ptc_run_code` tool description gains one paragraph: run the real thing — real calls, end-to-end checks, no mock substitutes, no skipping a slow-but-real check. Measured on this repo's harness: it does **not** improve answer quality, it only spends more tokens — so leave it off unless you have a task where mocked runs have actually misled you.
+
+The same file also holds the truncation caps `truncationMaxBytes` / `truncationMaxLines` (default 16KB / 2000 lines; priority: explicit arguments > environment variables `PI_PTC_TRUNCATION_MAX_BYTES` / `PI_PTC_TRUNCATION_MAX_LINES` > these two keys > the default; invalid values are ignored and resolution falls through by that priority; read once at server start). There is no `/ptc` command on this face: edit the file and restart the MCP server.

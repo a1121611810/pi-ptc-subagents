@@ -1,0 +1,105 @@
+ts	id	event	commit	hash	note	result
+2026-12-20T10:03:53Z	truncation-state	add	543e36c	a08ec44d2008a4bd	TruncationResult 三字段（text 字符串、truncated 布尔、fullOutputPath 可选）且生效上限为两个正整数	unchecked
+2026-12-20T10:03:53Z	truncation-transition	add	543e36c	a08ec44d2008a4bd	未超限返回 truncated:false 且不写文件；超限写全文到 pi-ptc-output-*.txt 并返回头尾窗、标记行与 fullOutputPath	unchecked
+2026-12-20T10:03:53Z	truncation-precondition	add	543e36c	a08ec44d2008a4bd	输入必须是字符串；上限非法值按契约退回默认；临时目录可写	unchecked
+2026-12-20T10:03:53Z	truncation-postcondition	add	543e36c	a08ec44d2008a4bd	截断后保留正文不超字节上限；fullOutputPath 文件内容逐字节等于原始输入；标记行写出省略范围与全文路径	unchecked
+2026-12-20T10:03:53Z	truncation-invariant	add	543e36c	a08ec44d2008a4bd	返回值永远是合法 UTF-8；truncated:false 时与输入逐字节相同；同一输入两次截断可见文本一致（路径除外）	unchecked
+2026-12-20T10:03:54Z	truncation-liveness-sweep	add	543e36c	a08ec44d2008a4bd	超过 24h 的 pi-ptc-output-*.txt 在首次截断时被清扫，24h 内与别家前缀的文件保留	unchecked
+2026-12-20T10:03:55Z	truncation-state	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:56Z	truncation-transition	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:57Z	truncation-precondition	run	543e36c	a08ec44d2008a4bd	exit 0, 0.9 s	holds
+2026-12-20T10:03:57Z	truncation-postcondition	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:58Z	truncation-invariant	run	543e36c	a08ec44d2008a4bd	exit 0, 0.8 s	holds
+2026-12-20T10:03:59Z	truncation-liveness-sweep	run	543e36c	a08ec44d2008a4bd	exit 0, 0.7 s	holds
+2026-12-20T10:05:01Z	truncation-state	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-transition	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-precondition	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-postcondition	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 68 of 120
+2026-12-20T10:05:01Z	truncation-invariant	mutate	543e36c	a08ec44d2008a4bd	killed 68 (5 by a timeout), survived 52, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 68 of 120
+2026-12-20T10:05:47Z	truncation-liveness-sweep	mutate	543e36c	a08ec44d2008a4bd	killed 23, survived 97, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:06:18Z	truncation-postcondition	mutate	543e36c	a08ec44d2008a4bd	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/truncation-postcondition.txt	killed 2 of 2
+2026-12-20T10:08:53Z	truncation-state	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:54Z	truncation-transition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:55Z	truncation-precondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:56Z	truncation-postcondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:08:57Z	truncation-invariant	run	1904a7d	a08ec44d2008a4bd	exit 0, 1 s	holds
+2026-12-20T10:08:58Z	truncation-liveness-sweep	run	1904a7d	a08ec44d2008a4bd	exit 0, 0.7 s	holds
+2026-12-20T10:10:18Z	truncation-state	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-transition	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-precondition	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-postcondition	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 87 of 120
+2026-12-20T10:10:18Z	truncation-invariant	mutate	1904a7d	a08ec44d2008a4bd	killed 87 (10 by a timeout), survived 33, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 87 of 120
+2026-12-20T10:11:04Z	truncation-liveness-sweep	mutate	1904a7d	a08ec44d2008a4bd	killed 23, survived 97, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:15:19Z	truncation-state	mutate	1904a7d	a08ec44d2008a4bd	killed 88 (10 by a timeout), survived 32, invalid 0. 120 planted of 170 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 88 of 120
+2026-12-20T10:15:35Z	truncation-state	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:36Z	truncation-transition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:37Z	truncation-precondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:38Z	truncation-postcondition	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:39Z	truncation-invariant	run	1904a7d	a08ec44d2008a4bd	exit 0, 1.1 s	holds
+2026-12-20T10:15:40Z	truncation-liveness-sweep	run	1904a7d	a08ec44d2008a4bd	exit 0, 0.7 s	holds
+2026-12-20T10:35:32Z	truncation-state	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.5 s	holds
+2026-12-20T10:35:33Z	truncation-transition	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:34Z	truncation-precondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:36Z	truncation-postcondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:37Z	truncation-invariant	run	347e599	6a1efc4b8b22ea2a	exit 0, 1.3 s	holds
+2026-12-20T10:35:38Z	truncation-liveness-sweep	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.1 s	holds
+2026-12-20T10:35:38Z	truncation-state	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:38Z	truncation-transition	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-precondition	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-postcondition	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-invariant	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:35:39Z	truncation-liveness-sweep	sync	347e599	6a1efc4b8b22ea2a	truncate.ts 只改字节兜底标记的省略字节数：bytes - headEnd - (keptBuffer.length - tailStart)，与检查模型新增的字面量夹具一致；其余契约未变	holds
+2026-12-20T10:38:03Z	truncation-state	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-transition	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-precondition	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-postcondition	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 88 of 120
+2026-12-20T10:38:03Z	truncation-invariant	mutate	347e599	6a1efc4b8b22ea2a	killed 88 (27 by a timeout), survived 32, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 88 of 120
+2026-12-20T10:38:08Z	truncation-liveness-sweep	mutate	347e599	6a1efc4b8b22ea2a	killed 23, survived 97, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:38:18Z	truncation-state	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:18Z	truncation-transition	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:19Z	truncation-precondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:19Z	truncation-postcondition	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:20Z	truncation-invariant	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.5 s	holds
+2026-12-20T10:38:20Z	truncation-liveness-sweep	run	347e599	6a1efc4b8b22ea2a	exit 0, 0.1 s	holds
+2026-12-20T10:39:00Z	truncation-state	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-state.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-transition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-transition.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-precondition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-precondition.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-postcondition	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-postcondition.txt	killed 83 of 120
+2026-12-20T10:39:00Z	truncation-invariant	mutate	347e599	6a1efc4b8b22ea2a	killed 83 (6 by a timeout), survived 37, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-invariant.txt	killed 83 of 120
+2026-12-20T10:39:04Z	truncation-liveness-sweep	mutate	347e599	6a1efc4b8b22ea2a	killed 23, survived 97, invalid 0. 120 planted of 173 possible, seed 1. Report in verify/mutation/truncation-liveness-sweep.txt	killed 23 of 120
+2026-12-20T10:58:43Z	waived-bench-ab2	waive	874e182		主人未跟踪的本地 A/B 台架文件，不属于本分支改动，本分支不碰也不提交	waived
+2026-12-20T10:58:44Z	waived-packages-routes-src-registry-ts	waive	874e182		只改工具描述里的默认截断上限文案，由 tests/output/truncation-docs.test.ts 与源码常量对拍	waived
+2026-12-20T10:58:44Z	waived-packages-task-src-index-ts	waive	874e182		只导出 TASK_OUTPUT_TAIL_BYTES 与解耦后的调用，由 tests/pi/task.test.ts 断言	waived
+2026-12-20T10:58:44Z	waived-packages-task-src-list-tasks-ts	waive	874e182		仅跟随 TASK_OUTPUT_TAIL_BYTES 导出的机械改动，无独立逻辑	waived
+2026-12-20T10:58:44Z	waived-packages-task-src-output-ts	waive	874e182		TASK_OUTPUT_TAIL_BYTES 常量解耦（50KB），由 tests/pi/task.test.ts 断言	waived
+2026-12-20T10:58:44Z	waived-packages-tui-src-index-ts	waive	874e182		只新增 resolveTruncationLimits 等导出，无逻辑	waived
+2026-12-20T10:58:44Z	waived-release-kimi-server-js	waive	874e182		由 pnpm build:kimi 生成的发布产物，源在 packages/ 下	waived
+2026-12-20T10:58:44Z	waived-scripts-check-registry-mjs	waive	874e182		登记表自检脚本：只调 tests/registry.mjs 的 problemsFor 并打印，已进 pnpm test	waived
+2026-12-20T10:58:44Z	waived-scripts-token-truncation-sweep-mjs	waive	874e182		只读量具与报告；截断模拟与产品逐字对拍（truncation-sweep.test.ts），截断契约由 truncation-* 性质行覆盖	waived
+2026-12-20T11:16:52Z	truncation-state	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:53Z	truncation-transition	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:53Z	truncation-precondition	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:54Z	truncation-postcondition	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:55Z	truncation-invariant	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.5 s	holds
+2026-12-20T11:16:55Z	truncation-liveness-sweep	run	4ba877e	cc1507cea6e88a6a	exit 0, 0.1 s	holds
+2026-12-20T11:16:58Z	truncation-state	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-transition	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-precondition	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-postcondition	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:58Z	truncation-invariant	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:16:59Z	truncation-liveness-sweep	sync	4ba877e	cc1507cea6e88a6a	截断上限加了用户级 ptc.json 配置层（truncationMaxBytes/truncationMaxLines）：resolveTruncationLimits 加第三层 defaults，parseTruncationConfig 解析 ptc.json 文本；截断行为、窗口比例、标记行与 24h 清扫未变，性质检查全绿	holds
+2026-12-20T11:17:11Z	waived-packages-entry-src-index-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-entry-src-ptc-tools-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-entry-src-task-binding-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-kimi-mcp-src-server-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:17:11Z	waived-packages-output-src-result-text-ts	waive	4ba877e		只把启动时解析好的截断上限透传到各截断点（不新增逻辑）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两个面的接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言	waived
+2026-12-20T11:25:51Z	waived-packages-entry-src-index-ts	retire	2854da2		评审发现旧 waive 理由写「不新增逻辑」与实际不符（新增了 readTruncationConfig 读文件与 try/catch 回退），按事实重写理由	retired
+2026-12-20T11:25:51Z	waived-packages-entry-src-ptc-tools-ts	retire	2854da2		评审发现旧 waive 理由写「不新增逻辑」与实际不符（新增了 readTruncationConfig 读文件与 try/catch 回退），按事实重写理由	retired
+2026-12-20T11:25:51Z	waived-packages-entry-src-task-binding-ts	retire	2854da2		评审发现旧 waive 理由写「不新增逻辑」与实际不符（新增了 readTruncationConfig 读文件与 try/catch 回退），按事实重写理由	retired
+2026-12-20T11:25:51Z	waived-packages-kimi-mcp-src-server-ts	retire	2854da2		评审发现旧 waive 理由写「不新增逻辑」与实际不符（新增了 readTruncationConfig 读文件与 try/catch 回退），按事实重写理由	retired
+2026-12-20T11:25:51Z	waived-packages-output-src-result-text-ts	retire	2854da2		评审发现旧 waive 理由写「不新增逻辑」与实际不符（新增了 readTruncationConfig 读文件与 try/catch 回退），按事实重写理由	retired
+2026-12-20T11:25:54Z	waived-packages-entry-src-index-ts	waive	2854da2		启动时读 ~/.pi/agent/ptc.json 并解析截断上限（新增 readTruncationConfig：读文件 + try/catch 回退，文件缺失/坏 JSON/坏值都按缺省），把生效上限透传到 pi 的 ptc_run_code / ptc_workflow 与任务面 ptc_task_output；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两面接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言，故不另立性质行	waived
+2026-12-20T11:25:54Z	waived-packages-entry-src-ptc-tools-ts	waive	2854da2		只把启动时解析好的截断上限透传给 renderToolResult（不读文件、不自己解析）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，pi 面接线由 tests/pi/truncation-config.test.ts 断言，故不另立性质行	waived
+2026-12-20T11:25:55Z	waived-packages-entry-src-task-binding-ts	waive	2854da2		只把启动时解析好的截断上限透传给 readTaskOutput（不读文件、不自己解析）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，pi 任务面接线由 tests/pi/truncation-config.test.ts 断言，故不另立性质行	waived
+2026-12-20T11:25:55Z	waived-packages-kimi-mcp-src-server-ts	waive	2854da2		启动时读 ~/.kimi-code/ptc.json 并解析截断上限（新增 readTruncationConfig：读文件 + try/catch 回退，文件缺失/坏 JSON/坏值都按缺省），把生效上限透传给 ptc_run_code；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，Kimi 面接线由 tests/kimi/truncation-config.test.ts 断言，故不另立性质行	waived
+2026-12-20T11:25:55Z	waived-packages-output-src-result-text-ts	waive	2854da2		renderToolResult 只接受调用方传入的截断上限并透传给 applyAdr0015Truncation（不读文件、不自己解析）；上限语义由 packages/tui/src/truncate.ts 的 truncation-* 六条性质行覆盖，两面接线由 tests/pi/truncation-config.test.ts 与 tests/kimi/truncation-config.test.ts 断言，故不另立性质行	waived

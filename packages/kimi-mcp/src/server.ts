@@ -7,6 +7,12 @@ import { KIMI_MCP_RESULT_FOOTER, KIMI_MCP_TOOLS } from "@pi-ptc/routes";
 import { renderToolResult } from "@pi-ptc/output";
 import { createFsBindings, runPtcProgram } from "@pi-ptc/ptc";
 import {
+  parseTruncationConfig,
+  resolveTruncationLimits,
+  type TruncationConfig,
+  type TruncationOptions,
+} from "@pi-ptc/tui";
+import {
   createDeepSeekOcrProvider,
   createDeepSeekProvider,
   createSearchMemory,
@@ -132,6 +138,16 @@ function readNoSkimpConfig(): boolean {
   }
 }
 
+// 用户级截断上限（~/.kimi-code/ptc.json 的两个键）：与 pi 面同键同语义；文件缺失/坏 JSON/坏值都按缺省处理
+function readTruncationConfig(): TruncationConfig {
+  try {
+    const home = process.env.KIMI_CODE_HOME ?? join(process.env.HOME ?? "", ".kimi-code");
+    return parseTruncationConfig(readFileSync(join(home, "ptc.json"), "utf8"));
+  } catch {
+    return {};
+  }
+}
+
 function strField(args: unknown, key: string): string {
   const value = (args as Record<string, unknown>)?.[key];
   if (typeof value !== "string" || value.length === 0) {
@@ -140,7 +156,7 @@ function strField(args: unknown, key: string): string {
   return value;
 }
 
-async function runCodeTool(args: unknown) {
+async function runCodeTool(args: unknown, truncation?: TruncationOptions) {
   const code = strField(args, "code");
   const workdir = strField(args, "workdir");
   strField(args, "description"); // 只校验存在——Kimi 面暂无 description 消费方
@@ -155,7 +171,7 @@ async function runCodeTool(args: unknown) {
     timeoutMs,
     bindings: createFsBindings(workdir, () => calls++),
   });
-  const { text } = renderToolResult(outcome);
+  const { text } = renderToolResult(outcome, truncation);
   const withFooter =
     outcome.status === "fulfilled" && calls > 0
       ? `${text}\n${KIMI_MCP_RESULT_FOOTER(calls)}`
@@ -223,6 +239,8 @@ export function createKimiMcpServer(version: string): Server {
   const ocrContext = createOcrContext(searchContext.quota);
   // 别省真跑开关读一次（MCP server 是长驻进程；该面没有会话级切换，改配置后重启 server 生效）
   const noSkimp = readNoSkimpConfig();
+  // 截断上限：显式参数 > 环境变量 > ptc.json > 默认值（server 是长驻进程，改配置需重启）
+  const truncation = resolveTruncationLimits({}, process.env, readTruncationConfig());
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
@@ -248,7 +266,7 @@ export function createKimiMcpServer(version: string): Server {
     const params = request.params;
     try {
       if (params.name === KIMI_MCP_TOOLS.ptc_run_code.name) {
-        return await runCodeTool(params.arguments);
+        return await runCodeTool(params.arguments, truncation);
       }
       if (params.name === KIMI_MCP_TOOLS.web_ds_search.name) {
         return await webDsSearchTool(params.arguments, searchContext);

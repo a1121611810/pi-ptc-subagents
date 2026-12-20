@@ -1,6 +1,7 @@
 import { Type, type Static } from "typebox";
 import type { CreateTaskResult, TaskRecord } from "@pi-ptc/dispatch";
 import { readTaskOutput, type TaskOutputView } from "@pi-ptc/task";
+import type { TruncationOptions } from "@pi-ptc/tui";
 import { TASK_DOOR_PARAM_DESCRIPTIONS } from "@pi-ptc/routes";
 export type { CreateTaskResult, DispatchResult, TaskHandle, TaskRejection } from "@pi-ptc/dispatch";
 
@@ -109,6 +110,7 @@ export interface TaskOutputBindingSource {
 // 绑定契约：never throws——查不到给 { error }，与任务面 ptc_task_output 同形
 export function createTaskOutputBinding(
   source: TaskOutputBindingSource,
+  limits?: TruncationOptions,
 ): (args: unknown) => Promise<(TaskOutputView & { status?: string }) | { error: string }> {
   return async (args) => {
     // 模型面工具的参数是 task_id（下划线），程序内习惯驼峰——两种都收
@@ -120,6 +122,6 @@ export function createTaskOutputBinding(
     const record = source.registry.get(taskId) ?? (await source.readArchivedRecord(taskId));
     if (!record) return { error: `unknown task id ${taskId}` };
     // status 一起给：还在跑时归约层是空的，程序靠它分辨「没跑完」与「跑完但没交正文」
-    return { ...(await readTaskOutput(source, record)), status: record.status };
+    return { ...(await readTaskOutput(source, record, limits)), status: record.status };
   };
 }

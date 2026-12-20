@@ -3,6 +3,7 @@ import { Type, type Static } from "typebox";
 import { TOOLS, type SurfaceMode } from "@pi-ptc/routes";
 import { runPtcProgram, type BindingTable } from "@pi-ptc/ptc";
 import { renderToolResult } from "@pi-ptc/output";
+import type { TruncationOptions } from "@pi-ptc/tui";
 import { renderPtcResult, type PtcToolDetails } from "@pi-ptc/tui/pi";
 
 export interface PtcToolOptions {
@@ -12,6 +13,8 @@ export interface PtcToolOptions {
   getPool?: () => import("@pi-ptc/ptc").WorkerPool | undefined;
   /** pi 把工具执行上下文交给 execute——程序内 tools.* 的通道在那里（ctx.executeTool）；老版本没有则传 undefined */
   onToolContext?: (ctx: ExtensionToolContext | undefined) => void;
+  /** 生效的截断上限（启动时从 ptc.json + 环境变量解析一次） */
+  truncation?: TruncationOptions;
 }
 
 const RUN_CODE_PARAMETERS = Type.Object({
@@ -46,7 +49,7 @@ export function createPtcRunCodeTool(options: PtcToolOptions) {
         bindings: options.getBindings(),
         pool: options.getPool?.(),
       });
-      const { text, truncated, fullOutputPath } = renderToolResult(outcome);
+      const { text, truncated, fullOutputPath } = renderToolResult(outcome, options.truncation);
       // 旧 ADR-0014：程序内产出的图片块跟在文本结果之后挂给模型（失败/取消的运行不挂）
       const imageBlocks = (outcome.status === "fulfilled"
         ? (outcome.images ?? [])
@@ -110,7 +113,7 @@ export function createPtcWorkflowTool(options: PtcToolOptions) {
         bindings: options.getBindings(),
         pool: options.getPool?.(),
       });
-      const { text, truncated, fullOutputPath } = renderToolResult(outcome);
+      const { text, truncated, fullOutputPath } = renderToolResult(outcome, options.truncation);
       // 旧 ADR-0014：程序内产出的图片块跟在文本结果之后挂给模型（失败/取消的运行不挂）
       const imageBlocks = (outcome.status === "fulfilled"
         ? (outcome.images ?? [])

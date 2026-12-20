@@ -1,12 +1,15 @@
 import { parseChildStream, type TaskRecord } from "@pi-ptc/dispatch";
 import { renderLongOutputGuidance } from "@pi-ptc/routes";
-import { applyAdr0015Truncation, TRUNCATION_MAX_BYTES } from "@pi-ptc/tui";
+import { applyAdr0015Truncation, type TruncationOptions } from "@pi-ptc/tui";
 
 export type TaskOutputSource = {
   outputSize(taskId: string): Promise<number | undefined>;
   readOutput(taskId: string): Promise<string | undefined>;
   readOutputTail(taskId: string, maxBytes: number): Promise<string | undefined>;
 };
+
+// 读事件流尾部用的窗口：独立于进上下文的截断上限（16KB），否则长正文会被迫多读一次全文
+export const TASK_OUTPUT_TAIL_BYTES = 50 * 1024;
 
 export type TaskOutputView = {
   /** 孩子的散文答案（归约层）——报告是摘要，交付物是这段正文 */
@@ -24,6 +27,7 @@ export type TaskOutputView = {
 export async function readTaskOutput(
   source: TaskOutputSource,
   record: TaskRecord,
+  limits?: TruncationOptions,
 ): Promise<TaskOutputView> {
   const taskId = record.id;
   const outputBytes = await source.outputSize(taskId);
@@ -35,23 +39,23 @@ export async function readTaskOutput(
       const parsed: unknown = JSON.parse(envelopeText);
       const value = (parsed as { value?: unknown }).value;
       const answer = JSON.stringify(value ?? null, null, 2);
-      return { text: applyAdr0015Truncation(answer).text };
+      return { text: applyAdr0015Truncation(answer, limits).text };
     } catch {
       // 信封坏/缺：退回原始尾部 + 引导（与无正文同一路径）
     }
   }
-  const tail = (await source.readOutputTail(taskId, TRUNCATION_MAX_BYTES)) ?? "";
+  const tail = (await source.readOutputTail(taskId, TASK_OUTPUT_TAIL_BYTES)) ?? "";
   let answer = parseChildStream(tail).text;
-  if (!answer && outputBytes > TRUNCATION_MAX_BYTES) {
+  if (!answer && outputBytes > TASK_OUTPUT_TAIL_BYTES) {
     // 答案太长被尾部切半 ⇒ 读全文再解析一次
     answer = parseChildStream((await source.readOutput(taskId)) ?? "").text;
   }
   if (answer) {
-    // 正文进上下文；超 50KB 时截断尾注自带全文路径（pi 的截断契约）
-    return { text: applyAdr0015Truncation(answer).text };
+    // 正文进上下文；超上限时截断尾注自带全文路径（pi 的截断契约）
+    return { text: applyAdr0015Truncation(answer, limits).text };
   }
   return {
-    output: applyAdr0015Truncation(tail).text,
+    output: applyAdr0015Truncation(tail, limits).text,
     guidance: renderLongOutputGuidance({
       bytes: outputBytes,
       report: record.report,

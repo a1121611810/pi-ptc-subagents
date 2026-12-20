@@ -24,7 +24,7 @@ const TASK_TEXT_MAX_CHARS = 80;
 const SUMMARY_MAX_CHARS = 100;
 const LABEL_MAX_CHARS = 120;
 
-// 列表响应的字节预算（贴近 pi 的截断契约 50KB，给外层字段留余量）
+// 列表响应的字节预算（给外层字段留余量）
 export const LIST_MAX_BYTES = 48 * 1024;
 
 export type TaskListEntry = {

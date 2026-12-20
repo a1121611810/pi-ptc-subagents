@@ -23,6 +23,7 @@
     "@pi-ptc/output": "workspace:*",
     "@pi-ptc/ptc": "workspace:*",
     "@pi-ptc/routes": "workspace:*",
-    "@pi-ptc/search": "workspace:*"
+    "@pi-ptc/search": "workspace:*",
+    "@pi-ptc/tui": "workspace:*"
   }
 }
