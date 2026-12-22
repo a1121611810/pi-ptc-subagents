@@ -12,7 +12,7 @@ it("版本冒烟：四腿契约（RUN/READ/并行/HND）全过", () => {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 1_800_000,
-    env: { ...process.env, SMOKE_VERSIONS: process.env.SMOKE_VERSIONS ?? "1.9.0" },
+    env: { ...process.env, SMOKE_VERSIONS: process.env.SMOKE_VERSIONS ?? "1.9.1" },
   });
   expect(
     run.status,

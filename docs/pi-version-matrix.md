@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.9.0，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 / 1.9.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.9.1，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 / 1.9.0 / 1.9.1 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -530,6 +530,34 @@ pi 1.9.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规
 
 - **L2 仓内门禁**（1.9.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 1 通过；`test:bench` 1 通过；`build:kimi` + `kimi-smoke.sh` fails=0。
 - 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.9.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.9.0`；`pnpm-lock.yaml` 同步（精确解析到 1.9.0，**注意 `^1.9.0` 会被 pnpm 解析到 latest，须 `pnpm update "@earendil-works/pi-coding-agent@1.9.0"` 钉回**）；假 pi 默认 `1.9.0`；live 默认 `SMOKE_VERSIONS=1.9.0`。
+
+## pi 1.9.1 适配（2026-12-23 实测）
+
+pi 1.9.1 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规程只追 ceiling 1.9.0 的下一个版本 **1.9.1**（1.10.0 / 1.11.0 留待后续轮次）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.9.0 vs 1.9.1 的 npm pack 解包 diff）
+
+- 比法同前节：`npm pack` 两版解包到 `/tmp/pi-inspect-<ver>/`，比 `package.json` 的 `main`/`types`/`exports`、`dist/**/*.d.ts` 清单与内容 diff、`node <包>/dist/bundle/cli.js --help` 输出 diff。
+- **声明面**：两包 `main`/`types`/`exports` 全同。
+- **`.d.ts` 清单差异**：pi-coding-agent 只增 `dist/modes/interactive/components/easter-egg-radius.d.ts`（交互彩蛋内部组件，本仓不碰）；pi-tui 无增删。
+- **公开类型面只增不改**：`dist/index.d.ts` 与 `dist/core/extensions/index.d.ts` 的类型导出新增 `SystemPromptModel`；`BuildSystemPromptOptions` 新增可选 `model?: SystemPromptModel`；`settings-manager.d.ts` / `settings-schema.d.ts` 增 `radiusIntroShown` 读写（Radius 文案状态）；其余为私有成员（`agent-session._promptModel`、`interactive-mode.playRadius`、pi-tui `markdown.lexedBlocks`）。既有导出/签名均未删改。
+- **上游 1.9.1 行为变化（上游 Release 说明）**：系统提示词新增 `model` 节（写明请求发往的模型，随模型切换更新）；导出会话头的 usage 统计修复；长 transcript 宽度测量缓存（TUI 重绘提速）；`pi update` 保留 Bun shebang；MCP stdio 退出/`/reload` 挂起修复（约 2.5s 放弃）；Radius memberships 与默认模型调整。**本仓零破坏命中**：我们注入的 prompt 节不受影响，系统提示词因上游 `model` 节变长（见下方真机数字）。
+- **CLI `--help` 差异**：仅解包路径字符串不同，无旗标增删。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.9.1，2026-12-23）
+
+| 探针                                                   | 1.9.1 结果                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMOKE_VERSIONS="1.9.1" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ=2527` / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                                                                 |
+| `scripts/knobs-smoke.mjs`（PATH 1.9.1）                | **PASS**：timeout 收尸 / projectContext auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4266、none=3522（省 744，较 1.9.0 的 4141/3397 各 +125 为上游 `model` 节）；口径 带上下文 3432 / 不带上下文 3432；usage auto input=185 cacheRead=2048、none input=1226 cacheRead=640 |
+| `scripts/session-model-smoke.mjs`（PATH 1.9.1）        | **PASS**：显式父模型 `magpie/deepseek/deepseek-flash` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 不在本机 `~/.pi/agent/models.json`，本轮以 `SMOKE_MODEL` 改用现有模型（环境项）                                                      |
+| `scripts/compact-inject-smoke.mjs`（1.9.1 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                                                                   |
+| `scripts/ocr-smoke.mjs`（PATH pi 1.11.0）              | **PASS**：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                                                                                |
+
+- **L2 仓内门禁**（1.9.1 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 23 文件 399 条全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过（⚠️ 与本轮环境同前：pypi.org 经本机 DNS 解析 SERVFAIL，`UV_OFFLINE=1` 走本地 uv 缓存后绿，属环境项）；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.7.0）/ 新 ceiling（1.9.1）+ PATH（实际 1.11.0）共 **8 腿 fails=0**。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.9.1`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.9.1`；`pnpm-lock.yaml` 同步（精确解析到 1.9.1，**注意 `^1.9.1` 会被 pnpm 解析到 latest，须 `pnpm update "@earendil-works/pi-coding-agent@1.9.1"` 钉回**）；假 pi 默认 `1.9.1`；live 默认 `SMOKE_VERSIONS=1.9.1`。
 
 ## Node 运行时（2026-11-04 实测）
 
