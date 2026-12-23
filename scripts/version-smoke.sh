@@ -22,7 +22,7 @@ SHIM_ROOT="${SHIM_ROOT:-/tmp}"
 SMOKE_MODEL="${SMOKE_MODEL:-magpie/deepseek/deepseek-flash}"
 mkdir -p "$OUT"; rm -f "$OUT"/*.log
 
-VERSIONS="${SMOKE_VERSIONS:-0.86.0 0.87.1 0.99.0 1.1.0 1.4.0 1.7.0 1.9.1}"
+VERSIONS="${SMOKE_VERSIONS:-0.86.0 0.87.1 0.99.0 1.1.0 1.4.0 1.7.0 1.10.0}"
 
 PROMPT='做四件事，最后严格只输出一行 RUN=<r> READ=<d> PAR=<p> HND=<h>：1) 调用 ptc_run_code 求值 6*7，作为 r；2) 调用 ptc_run_code，程序体为：let d; try { const t = await tools.read({ path: "package.json" }); d = typeof t === "string" ? t.length : -1; } catch (e) { d = "ERR:" + String((e && e.message) || e).slice(0, 24); } return d; 把程序返回值作为 d；3) 调用 ptc_workflow，meta 为 {name:"smoke",description:"smoke"}，script 为：const rs = await workflow.parallel([() => Promise.resolve(1), () => Promise.resolve(2)]); return rs.length; 把程序返回值作为 p；4) 先调用 tools.pi_task_ptc({ task: "只回答：1+1 等于几", wait: false }) 拿到 handle，随后调用 ptc_task_list 和 ptc_task_output（task_id 用 handle.taskId）确认任务面有记录，把 handle.taskId 作为 h。'
 

@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.9.1，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 / 1.9.0 / 1.9.1 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.10.0，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 / 1.9.0 / 1.9.1 / 1.10.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -558,6 +558,34 @@ pi 1.9.1 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规
 - **L2 仓内门禁**（1.9.1 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 23 文件 399 条全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过（⚠️ 与本轮环境同前：pypi.org 经本机 DNS 解析 SERVFAIL，`UV_OFFLINE=1` 走本地 uv 缓存后绿，属环境项）；`build:kimi` + `kimi-smoke.sh` fails=0。
 - **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.7.0）/ 新 ceiling（1.9.1）+ PATH（实际 1.11.0）共 **8 腿 fails=0**。
 - 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.9.1`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.9.1`；`pnpm-lock.yaml` 同步（精确解析到 1.9.1，**注意 `^1.9.1` 会被 pnpm 解析到 latest，须 `pnpm update "@earendil-works/pi-coding-agent@1.9.1"` 钉回**）；假 pi 默认 `1.9.1`；live 默认 `SMOKE_VERSIONS=1.9.1`。
+
+## pi 1.10.0 适配（2026-12-24 实测）
+
+pi 1.10.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规程只追 ceiling 1.9.1 的下一个版本 **1.10.0**（1.11.0 留待后续轮次）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.9.1 vs 1.10.0 的 npm pack 解包 diff）
+
+- 比法同前节：`npm pack` 两版解包到 `/tmp/pi-inspect-<ver>/`，比 `package.json` 的 `main`/`types`/`exports`、`dist/**/*.d.ts` 清单与内容 diff、`node <包>/dist/bundle/cli.js --help` 输出 diff。
+- **声明面**：两包 `main`/`types`/`exports`/`bin` 全同；`.d.ts` 清单无增删。
+- **公开类型面只增不改**：pi-coding-agent 新增 `PendingNamespace` 类型与 `ExtensionAPI.registerPendingNamespace()` / `getPendingNamespaces()` / `pendingNamespaces`，`CodemodeToolOptions` 增可选 `getPendingNamespaces?`，`createCodemodeSection` 增 `pending` 参数，`LlamaServerProps` 增可选 `chat_template_caps`；pi-tui 新增导出常量 `SEGMENT_RESET`，`TuiBase` 增受保护方法 `prepareTextLine` / `resolveFakeCursor`，`TuiMainScreen` 增内部私有缓存字段。既有导出/签名均未删改。
+- **上游 1.10.0 Breaking 与行为变化（上游 Release 说明）**：codemode 的 `reachesTools` 返回空工具清单——延迟注册工具的扩展须改用 `pi.registerPendingNamespace()`；**本仓零影响**（不注册 codemode 工具、不用 pi 的 codemode，`packages/` 仅 `routes` 里有文案名 `codemode_ptc`，grep 无 `reachesTools` / `registerPendingNamespace` 命中）。其余为新增 GPT-6.3 Astra、llama.cpp thinking levels、长 transcript 渲染提速（约 8 ms vs 57 ms）与若干修复。
+- **CLI `--help` 差异**：仅解包路径字符串不同，无旗标增删。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.10.0，2026-12-24）
+
+| 探针                                                    | 1.10.0 结果                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SMOKE_VERSIONS="1.10.0" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ=2528` / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                |
+| `scripts/knobs-smoke.mjs`（PATH 1.10.0）                | **PASS**：timeout 收尸 / projectContext auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4269、none=3525（省 744）；口径 带上下文=3432 / 不带上下文=3300；usage auto input=183 cacheRead=2048、none input=1225 cacheRead=640 |
+| `scripts/session-model-smoke.mjs`（PATH 1.10.0）        | **PASS**：显式父模型 `magpie/deepseek/deepseek-flash` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 不在本机 `~/.pi/agent/models.json`，本轮以 `SMOKE_MODEL` 改用现有模型（环境项）     |
+| `scripts/compact-inject-smoke.mjs`（1.10.0 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                  |
+| `scripts/ocr-smoke.mjs`（PATH pi 1.11.0）               | **PASS**：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                               |
+
+- **L2 仓内门禁**（1.10.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 23 文件 399 条全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过（本轮 pypi.org 可解析，无需 `UV_OFFLINE`）；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.7.0）/ 新 ceiling（1.10.0）+ PATH（实际 1.11.0）共 **8 腿 fails=0**。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.10.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.10.0`；`pnpm-lock.yaml` 同步（精确解析到 1.10.0，**注意 `^1.10.0` 会被 pnpm 解析到 latest，须逐包 `pnpm update <pkg>@1.10.0` 钉回**）；假 pi 默认 `1.10.0`；live 默认 `SMOKE_VERSIONS=1.10.0`。
+- floor = `0.86.0`、peer = `>=0.86.0`（三处）未动（`pi-upstream-check` `frozen.ok=true`）。
 
 ## Node 运行时（2026-11-04 实测）
 
