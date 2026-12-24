@@ -1,7 +1,7 @@
 # pi 版本兼容矩阵（重写版）
 
-floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.10.0，类型固定在 devDependencies）。
-本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 / 1.9.0 / 1.9.1 / 1.10.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
+floor = **0.86.0**（`peerDependencies: ">=0.86.0"`），ceiling = 逐版跟版中的当前适配上限（当前 1.11.0，类型固定在 devDependencies）。
+本文件是旧仓 `docs/agents/pi-compat-matrix.md` 实测结论（15 版本逐一安装探针，2026-10-14/20 两次测量）的继承 + 1.4.0 / 1.5.0 / 1.5.1 / 1.5.2 / 1.6.0 / 1.6.1 / 1.7.0 / 1.8.0 / 1.9.0 / 1.9.1 / 1.10.0 / 1.11.0 增补。**断言 pi 行为前先看本机 `pi --version`**——node_modules 里的版本、PATH 上的版本、声明的 floor 是三个不同的数。
 
 ## 能力分水岭：0.99.0
 
@@ -585,6 +585,35 @@ pi 1.10.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版�
 - **L2 仓内门禁**（1.10.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 23 文件 399 条全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过（本轮 pypi.org 可解析，无需 `UV_OFFLINE`）；`build:kimi` + `kimi-smoke.sh` fails=0。
 - **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.7.0）/ 新 ceiling（1.10.0）+ PATH（实际 1.11.0）共 **8 腿 fails=0**。
 - 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.10.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.10.0`；`pnpm-lock.yaml` 同步（精确解析到 1.10.0，**注意 `^1.10.0` 会被 pnpm 解析到 latest，须逐包 `pnpm update <pkg>@1.10.0` 钉回**）；假 pi 默认 `1.10.0`；live 默认 `SMOKE_VERSIONS=1.10.0`。
+- floor = `0.86.0`、peer = `>=0.86.0`（三处）未动（`pi-upstream-check` `frozen.ok=true`）。
+
+## pi 1.11.0 适配（2026-12-25 实测）
+
+pi 1.11.0 于本轮检查时在 npm 可查（两包均有）；按逐版跟版规程只追 ceiling 1.10.0 的下一个版本 **1.11.0**（本轮 missing 仅此一版）。比对与真机结论：**现有扩展面无需代码改动**。
+
+### 静态比对（1.10.0 vs 1.11.0 的 npm pack 解包 diff）
+
+- 比法同前节：`npm pack` 两版解包到 `/tmp/pi-inspect/<ver>/`，比 `package.json` 的 `main`/`types`/`exports`/`bin`、`dist/**/*.d.ts` 清单与内容 diff、`node <包>/dist/bundle/cli.js --help` 输出 diff。
+- **声明面**：两包 `main`/`types`/`exports`/`bin` 全同（pi-coding-agent 仅内部 `dependencies` 的 `@earendil-works/*` 同步升到 1.11.0、`minimatch` 11.0.9→11.0.13）；`.d.ts` 清单新增 `dist/core/billing.d.ts`、`dist/modes/interactive/components/compacted-history-notice.d.ts`，无删除。
+- **公开类型面**：顶层 `index.d.ts` 的导出行两包均无差异；子路径类型增删改如下——pi-coding-agent 新增 `ToolDefinition.directCallError?`、`Provider` 的 `getDefaultModelId?`、`ModelRuntime.dispose()`、`SettingsManager.getShowLinkUrls()/setShowLinkUrls()`、`Provider` 的 `chatApis/classifierApis/imageApis`、`ModelDefinitionSchema` 改为 union（`chat` / `classifier` / `image` 三类模型 + `imageModelOverrides`/`classifierModelOverrides`）、`path-utils` 新增 `PathCandidate`/`PathProbe`/`PathLookup`/`FileLookup`/`readCandidates`/`findExisting`/`findFile` 等导出、`utils/paths` 新增 `resolveLinkUrl`；**删除/变更**：`core/tools/path-utils.d.ts` 删 `resolveReadPathAsync`，`utils/paths.d.ts` 删 `stripAtPrefix?` 与 `normalizeUnicodeSpaces?` 选项，`resolveReadPathAsync` 由新查找 helper 取代。pi-tui 新增 `UNDO_STACK_LIMIT`、`ChildLinesAnchor`、`getRenderedChildLines`，`ChildLines` 由 interface 改为 class（`parts`/`lines` → `entries`/`height`/`joinLines`/`anchorAt`/`rowOf`），`Spacer.render` 返回 `readonly string[]`，`Autocomplete` 增 `trigger?`，`MarkdownOptions` 增 `resolveLink?`/`showLinkUrls?`，`Editor`/`ScrollView`/`TUI` 增内部私有字段与方法。
+- **本仓影响**：`packages/`、`tests/`、`scripts/` grep 无 `resolveReadPathAsync` / `stripAtPrefix` / `normalizeUnicodeSpaces` / `ChildLines` 命中；`pnpm run check` 在 1.11.0 钉子下全绿（tsrs 类型面过）。
+- **上游 1.11.0 Breaking 与行为变化（上游 Release 说明）**：`models.json` 支持声明 `classifier`/`image` 模型与 `imageModelOverrides`/`classifierModelOverrides`；新增 Claude Opus 5.6 / Sonnet 5.6、Gemini Helium 及 Radius 默认模型/计费标签；`@` 文件补全插入纯路径，文件工具保留路径开头 `@` 与 Unicode 空格；`normalizeUnicodeSpaces` 路径 helper 选项移除；`codemode` 直接调用不可达工具时的错误文案改为提示走脚本。**本仓零影响**：`models.json` 由宿主/用户维护（本仓只读模型继承）、不实现自定义文件工具操作、不调用 pi 内部路径 helper、不注册 codemode 工具；程序内文件工具经 `ctx.executeTool` 或 floor 的 pi 工具工厂，真机 floor 与 ceiling 四腿全过。
+- **CLI `--help` 差异**：仅解包路径字符串不同，无旗标增删。
+- 结论：无 breaking 命中本仓，代码零改动。
+
+### 真机探针（pi 1.11.0，2026-12-25）
+
+| 探针                                                    | 1.11.0 结果                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMOKE_VERSIONS="1.11.0" scripts/version-smoke.sh` 四腿 | **全过**：`RUN=42` / `READ=2528` / `PAR=2` / HND 非空 / `isError` 0                                                                                                                                                                                                                                                          |
+| `scripts/knobs-smoke.mjs`（PATH 1.11.0）                | **PASS**：timeout 收尸 / projectContext auto 与 none / 报告通道+usage 兜底 / 口径事实 / 停滞护栏 6 项全过；孩子系统提示词 auto=4269、none=3525（省 744）；口径事实 带上下文=3432 / 不带上下文=3432（none 臂孩子自己读了 AGENTS.md，省 token 不隔离知识）；usage auto input=185 cacheRead=2048、none input=1226 cacheRead=640 |
+| `scripts/session-model-smoke.mjs`（PATH 1.11.0）        | **PASS**：显式父模型 `magpie/deepseek/deepseek-flash` 与默认父模型 `magpie/group/daily` 两轮，孩子都继承各自的父。⚠️ 探针默认 `EXPLICIT_MODEL=magpie/deepseek/deepseek-v4-pro` 不在本机 `~/.pi/agent/models.json`，本轮以 `SMOKE_MODEL` 改用现有模型（环境项）                                                               |
+| `scripts/compact-inject-smoke.mjs`（1.11.0 bin）        | **PASS**：压缩成功=是 / 压缩事件=有 / 清单注入=有                                                                                                                                                                                                                                                                            |
+| `scripts/ocr-smoke.mjs`（PATH pi 1.11.0）               | **PASS**：pi 真子代理与 Kimi 真 MCP 都拿到「没识别出正文」且没进记忆                                                                                                                                                                                                                                                         |
+
+- **L2 仓内门禁**（1.11.0 钉子下）：`check` / `build` / `lint` / `fmt:check` 全 0；`pnpm test` 23 文件 399 条全过；`test:mutations:full` **139/139 杀死、存活 0**；`test:site` 9 通过；`test:bench` 1 通过（本轮 pypi.org 可解析，无需 `UV_OFFLINE`）；`build:kimi` + `kimi-smoke.sh` fails=0。
+- **全量 version-smoke**：默认清单收敛为 floor / 跨分水岭 / 旧 ceiling（1.7.0）/ 新 ceiling（1.11.0）+ PATH（实际 1.11.0）共 **8 腿 fails=0**。
+- 版本钉子：根 devDependency `@earendil-works/pi-coding-agent@^1.11.0`；entry/tui 的 `@earendil-works/pi-tui` 钉 `1.11.0`；`pnpm-lock.yaml` 同步（精确解析到 1.11.0，`pnpm install` 后 lock 中 `pi-tui@1.11.0` 与 `pi-coding-agent@1.11.0` 各一份）；假 pi 默认 `1.11.0`；live 默认 `SMOKE_VERSIONS=1.11.0`。
 - floor = `0.86.0`、peer = `>=0.86.0`（三处）未动（`pi-upstream-check` `frozen.ok=true`）。
 
 ## Node 运行时（2026-11-04 实测）
